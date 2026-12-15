@@ -19,8 +19,10 @@ WORLD = "FarmSim.game.scene.getScene('World')"
 
 
 def first_visit(game):
-    game.check(game.wait_for("FarmSim.Session.storage && FarmSim.Session.storage.kind === 'edugame:scorm'"),
-               "the game saves through the kit's helper in Kolibri")
+    # In Kolibri the helper saves through SCORM; on the Edugame Hub games page (game.where "games-page"), through the hub.
+    kind, place = ("edugame:edugame-hub", "on the games page") if game.where == "games-page" else ("edugame:scorm", "in Kolibri")
+    game.check(game.wait_for("FarmSim.Session.storage && FarmSim.Session.storage.kind === '%s'" % kind),
+               "the game saves through the kit's helper " + place)
     game.check(game.wait_for("FarmSim.game.scene.isActive('Create')"), "a new learner starts on character creation")
 
     # Make a character with the keyboard, as a learner would (click the game first to give it the keys)
