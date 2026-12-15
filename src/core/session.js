@@ -23,7 +23,7 @@
     storage: null,
     lastSaveChars: 0,       // size of the last save, shown in debug info
     lastSaveText: '',       // the last save, so unchanged state isn't saved again
-    // Set when the existing save couldn't be read: {kind: 'damaged' or 'newer', message}.
+    // Set when the existing save couldn't be read: {kind: 'damaged', 'newer' or 'older', message}.
     // Nothing is saved then, so the learner's farm isn't lost, until they choose to
     // start a new farm (startNewFarm). main.js shows the message (ui/saveProblem.js).
     problem: null,
@@ -41,7 +41,7 @@
         } catch (e) {
           // Keep a copy of the unreadable save so it can be investigated, and
           // don't save over it: the learner decides (see Session.problem).
-          Session.problem = { kind: e.kind === 'newer' ? 'newer' : 'damaged', message: e.message };
+          Session.problem = { kind: e.kind === 'newer' || e.kind === 'older' ? e.kind : 'damaged', message: e.message };
           console.error('[FarmSim] could not load save:', e.message);
           try { window.localStorage.setItem(FS.Config.STORAGE_KEY + '.unreadable', text); } catch (err) { /* ignore */ }
         }

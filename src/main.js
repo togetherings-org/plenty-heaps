@@ -11,6 +11,8 @@
  *            looks and runs on devices without WebGL
  *   ?at=farm,10,12   try a map: start there (map key, tile x, y), with a ready-made
  *            character and nothing saved (the map maker's "Play here" button)
+ *   ?chapter=4       with ?at: start in that chapter of the player's life
+ *            (data/chapters.js), at the start of its first year
  */
 (function (FS) {
   'use strict';
@@ -85,8 +87,16 @@
     const state = FS.Session.state;
     state.look = FS.Appearance.defaultLook();
     FS.State.setFlag(state, 'introSeen');
-    if (FS.Areas.has(parts[0])) {
-      state.pos = { area: parts[0], x: parseInt(parts[1], 10) || 0, y: parseInt(parts[2], 10) || 0, facing: 'down' };
+    const ch = parseInt(new URLSearchParams(window.location.search).get('chapter'), 10);
+    if (ch > 1) {
+      state.chapter = Math.min(FS.Chapters.count, ch);
+      state.day = FS.Chapters.startDay(state.chapter);
+    }
+    // village@4 (a version of the village for chapter 4 on) is the village, in chapter 4
+    const area = parts[0].split('@')[0], version = parseInt(parts[0].split('@')[1], 10);
+    if (version > (state.chapter || 1)) { state.chapter = Math.min(FS.Chapters.count, version); state.day = FS.Chapters.startDay(state.chapter); }
+    if (FS.Areas.has(area)) {
+      state.pos = { area: area, x: parseInt(parts[1], 10) || 0, y: parseInt(parts[2], 10) || 0, facing: 'down' };
     }
   }
 

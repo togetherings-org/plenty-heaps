@@ -27,6 +27,8 @@
   .grid { display: flex; flex-wrap: wrap; gap: 6px; }
   .grid figure { margin: 0; text-align: center; font-size: 11px; color: var(--muted); cursor: pointer; }
   .hint { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .part { display: flex; flex-direction: column; gap: 3px; }
+  .part .swatch { width: 18px; height: 18px; }
   .colors { display: grid; grid-template-columns: 80px repeat(3, 1fr); gap: 4px; align-items: center; margin: 6px 0; }
   .colors button.slot { height: 26px; }
   .colors button.slot.on { outline: 2px solid #fff; }
@@ -40,7 +42,7 @@
   <h1>Plenty Heaps looks</h1>
   <button id="save" class="primary">Save</button>
   <span id="status"></span>
-  <span class="hint">Characters are recoloured while the game runs (src/core/charRecolor.js): one body sheet and one hair sheet make every look.</span>
+  <span class="hint">Characters are recoloured while the game runs (src/core/charRecolor.js): one sheet per style makes it in every colour.</span>
 </header>
 <main>
   <section>
@@ -51,23 +53,35 @@
     <div id="npcs"></div>
   </section>
   <section>
+    <h2>Every body</h2>
+    <div class="grid" id="bodies"></div>
     <h2>Every skin tone</h2>
     <div class="grid" id="skins"></div>
+    <h2>Every face</h2>
+    <div class="grid" id="faces"></div>
     <h2>Every hairstyle and colour</h2>
     <div class="grid" id="hairs"></div>
-    <h2>Every outfit</h2>
+    <h2>The set outfits</h2>
     <div class="grid" id="outfits"></div>
+    <h2>Every top (in the colour being edited)</h2>
+    <div class="grid" id="tops"></div>
+    <h2>Every bottom</h2>
+    <div class="grid" id="bottoms"></div>
   </section>
   <section>
-    <h2>Outfit colours</h2>
+    <h2>Colours</h2>
+    <div id="color-edit"></div>
+    <h2>Set outfits (creation screen)</h2>
     <div id="outfit-edit"></div>
   </section>
 </main>
 <script src="/src/namespace.js"></script>
 <script src="/src/data/registry.js"></script>
 <script src="/src/data/appearance.js"></script>
+<script src="/src/data/chapters.js"></script>
 <script src="/src/data/npcs.js"></script>
 <script src="/src/core/charRecolor.js"></script>
+<script src="/src/scenes/CharacterArt.js"></script>
 <script src="looks.js"></script>
 </body>
 </html>

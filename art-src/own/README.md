@@ -5,7 +5,8 @@ GitHub. They started as simple placeholders: replace or improve them in an edito
 Aseprite or LibreSprite, keeping the 16 × 16 grid and the packs' 24-colour palette.
 
 - `tiles.png`: seeds, heap, wet heap, sand, the dark space between rooms, packed-earth floor,
-  interior wall, sleeping mat, ripe maize (top row); plain sea colour (second row, column 1).
+  interior wall, sleeping mat, ripe maize (top row); plain sea colour (second row, column 1);
+  the pieces heaps join into rows with: left end, middle, right end, then the same wet (third row).
   The map maker's tile list (`maps-src/tiles.json`) says which square each tile uses.
 - `items.png`: hoe, watering can, cowrie, maize cob (`tools/build_assets.py` uses them).
 

@@ -16,6 +16,7 @@
     { id: 1, key: 'metKadi' },
     { id: 2, key: 'metSorie' },
     { id: 3, key: 'firstHarvest' },
-    { id: 4, key: 'firstShipment' }
+    { id: 4, key: 'firstShipment' },
+    { id: 5, key: 'canSwim' }            // Pa Brima on the island taught them: swimming water isn't solid now
   ], 127);
 })(FarmSim);

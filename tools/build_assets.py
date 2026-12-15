@@ -8,7 +8,8 @@ Builds the game's item icons, characters and window art from the pictures in art
 
 It writes:
     assets/items.png          16x16 inventory icons, in the order of ICONS below (items.js "icon")
-    assets/chars/*.png        character bodies, hairstyles, critters
+    assets/chars/*.png        character bodies (men, women, children, teenagers: the adults a row
+                              shorter), blush, hairstyles, critters
     assets/ui/*.png           window skin and buttons
 
 TILES are not made here: the map maker (python tools/map_maker.py) draws assets/tiles.png and
@@ -51,6 +52,12 @@ ICONS = [
     ('pepper', FARM, 7, 12),
     ('cassava', FARM, 6, 12, 'cassava'),
     ('cowrie', 'own/items.png', 2, 0),
+    # Water pots and calabashes, carried on the head: empty, fresh, brackish, salt (made/vessels.png:
+    # the Desert pack's clay pot and the game's own calabash, own/items.png, with the water in them)
+    ('pot', 'made/vessels.png', 0, 0), ('pot_fresh', 'made/vessels.png', 1, 0),
+    ('pot_brackish', 'made/vessels.png', 2, 0), ('pot_salt', 'made/vessels.png', 3, 0),
+    ('calabash', 'made/vessels.png', 0, 1), ('calabash_fresh', 'made/vessels.png', 1, 1),
+    ('calabash_brackish', 'made/vessels.png', 2, 1), ('calabash_salt', 'made/vessels.png', 3, 1),
 ]
 
 # Hairstyles offered in the game: game key -> Petixel file name.
@@ -63,7 +70,15 @@ HAIR = [
 
 
 def load(rel):
-    return Image.open(os.path.join(ART, rel)).convert('RGBA')
+    """A picture in art-src/. If the packs' folders were rearranged, it's found by its file name."""
+    path = os.path.join(ART, rel)
+    if not os.path.exists(path):
+        name = os.path.basename(rel)
+        found = [os.path.join(d, name) for d, _, files in os.walk(ART) if name in files]
+        if not found:
+            raise FileNotFoundError(rel)
+        path = sorted(found)[0]
+    return Image.open(path).convert('RGBA')
 
 
 def recolors():
@@ -97,11 +112,54 @@ def build_items():
     return {icon[0]: i for i, icon in enumerate(ICONS)}
 
 
+BLUSH = (255, 132, 181)
+SKIN_BASE = (156, 90, 74)
+
+
+def without_blush(body):
+    """A body with its pink cheeks painted in the skin's base colour (blush is its own sheet)."""
+    out = body.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            if px[x, y][:3] == BLUSH and px[x, y][3]:
+                px[x, y] = SKIN_BASE + (255,)
+    return out
+
+
+def blush_sheet(body):
+    """Only the pink cheeks of a body (the women's): drawn on any face that has blush."""
+    out = Image.new('RGBA', body.size, (0, 0, 0, 0))
+    src, px = body.load(), out.load()
+    for y in range(body.height):
+        for x in range(body.width):
+            if src[x, y][:3] == BLUSH and src[x, y][3]:
+                px[x, y] = src[x, y]
+    return out
+
+
+def shorter(body, row=29):
+    """A teenager: an adult body with one row of the legs taken out (row `row` of each 16x32 frame, in the
+    walking frames; the standing frame is a row higher), so the head and body sit a pixel lower."""
+    out = Image.new('RGBA', body.size, (0, 0, 0, 0))
+    for r in range(body.height // 32):
+        for c in range(body.width // 16):
+            cut = row - (1 if c % 3 == 1 else 0)
+            frame = body.crop((c * 16, r * 32, c * 16 + 16, r * 32 + 32))
+            out.alpha_composite(frame.crop((0, 0, 16, cut)), (c * 16, r * 32 + 1))
+            out.alpha_composite(frame.crop((0, cut + 1, 16, 32)), (c * 16, r * 32 + cut + 1))
+    return out
+
+
 def build_chars():
     out = os.path.join(ROOT, 'assets', 'chars')
     os.makedirs(out, exist_ok=True)
-    for body in 'MF':
-        load('petixel/characters/!$CharaBase_Black_%s.png' % body).save(os.path.join(out, 'body_%s.png' % body.lower()))
+    bodies = {b: load('petixel/characters/!$CharaBase_Black_%s.png' % b) for b in 'MFC'}
+    blush_sheet(bodies['F']).save(os.path.join(out, 'blush.png'))
+    for b in 'MFC':
+        without_blush(bodies[b]).save(os.path.join(out, 'body_%s.png' % b.lower()))
+    shorter(bodies['M']).save(os.path.join(out, 'body_tm.png'))
+    shorter(without_blush(bodies['F'])).save(os.path.join(out, 'body_tf.png'))
     # All hairstyles side by side in one sheet (48x128 each), black version.
     sheet = Image.new('RGBA', (48 * len(HAIR), 128), (0, 0, 0, 0))
     for i, (key, fname) in enumerate(HAIR):

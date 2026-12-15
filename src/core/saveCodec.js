@@ -13,24 +13,27 @@
  *
  * FORMAT VERSIONS
  *   The first byte is the format version. When you change the layout:
- *     1. Increase VERSION and teach encode() the new layout.
- *     2. Teach decode() to read the new version, and KEEP reading the old
- *        ones (old saves must always load). upgrade() then fills in anything
- *        an older save didn't have.
+ *     1. Increase VERSION and teach encode() and read() the new layout.
+ *     2. Once learners play, KEEP reading the old versions (old saves must
+ *        always load); upgrade() then fills in anything an older save didn't
+ *        have. Until then (while the game is being made), older test saves
+ *        are simply refused (kind "older") and a new farm is started.
  *
- * LAYOUT (bits per field). Fields marked [v2] were added in version 2; version 3
- * gave the area 6 bits (64 areas) instead of 4.
+ * LAYOUT (bits per field), version 6:
  *   version 8 | seed 32 | day 16 | time 11
- *   v1 only: money 24
  *   shipped 20 | energy 7
- *   hasPos 1 [area 6 (v1, v2: 4) | x 8 | y 8 | facing 2]
+ *   hasPos 1 [area 6 | x 8 | y 8 | facing 2]
  *   selected 4 | slots 5 | per slot: itemId 8 [qty 7 if itemId > 0]
- *   farmCols 6 | farmRows 6 | per tile: tilled 1 [watered 1 | crop 5 [growth 5 if crop > 0]]
+ *   fieldCount-1 3 | per field: cols 6 | rows 6 | per tile: tilled 1 [watered 1 | crop 5 [growth 5 if crop > 0]]
  *   npcCount-1 6 | per npc: friendship 10 | talked 1 | gifted 1
  *   flagCount 8 | per flag: 1
- *   [v2] currencyCount 4 | per currency: amount 24
- *   [v2] hasLook 1 [body 2 | skin 4 | hair 5 | hairColor 4 | outfit 8]
- *   [v2] outfitCount 8 | per outfit: owned 1
+ *   currencyCount 4 | per currency: amount 24
+ *   hasLook 1 [the look's parts, 67 bits: FS.Appearance.LOOK_FIELDS -
+ *     body 1 | skin 3 | hair 4 | hairColor 3 | face 3 | head 5 headColor 4 |
+ *     eyes 2 eyesColor 3 | ears 2 earsColor 3 | neck 3 neckColor 4 |
+ *     shoes 2 shoesColor 3 | top 4 topColor 4 | bottom 3 bottomColor 4 |
+ *     over 3 overColor 4]
+ *   chapter-1 3   (the chapter of the player's life, 1-8)
  *   ...then a 16-bit CRC checksum of everything above.
  *
  * Run `node tests/run-tests.js` to see the worst-case size of a save.
@@ -39,15 +42,15 @@
   'use strict';
 
   const BP = FS.BitPack;
-  const VERSION = 3;
-  /** Bits for an area id in each version: 64 areas from version 3 (FS.Areas.maxId). */
-  function areaBits(version) { return version >= 3 ? 6 : 4; }
+  const VERSION = 6;
+  const OLDEST = 6;        // older saves are refused (the game isn't released yet: see above)
+  const AREA_BITS = 6;     // 64 areas (FS.Areas.maxId)
 
   // Largest value each field can hold. Game code clamps to these.
   const LIMITS = {
     day: 65535, time: 2047, money: 16777215, shipped: 1048575, energy: 127,
     tileXY: 255, slots: 31, qty: 127, farmSide: 63, growth: 31, friendship: 1023,
-    npcs: 64, flags: 255, currencies: 15, outfits: 255
+    npcs: 64, flags: 255, currencies: 15, chapter: 8, fields: 8
   };
 
   function clamp(v, max) { return Math.max(0, Math.min(max, Math.floor(v || 0))); }
@@ -66,7 +69,7 @@
     // Player position (only during a mid-day save)
     w.writeBool(!!state.pos);
     if (state.pos) {
-      w.write(FS.Areas.get(state.pos.area).id, areaBits(VERSION));
+      w.write(FS.Areas.get(state.pos.area).id, AREA_BITS);
       w.write(clamp(state.pos.x, LIMITS.tileXY), 8);
       w.write(clamp(state.pos.y, LIMITS.tileXY), 8);
       w.write(Math.max(0, FS.State.FACINGS.indexOf(state.pos.facing)), 2);
@@ -81,18 +84,21 @@
       w.write(clamp(slot.qty, LIMITS.qty), 7);
     });
 
-    // Farm field
-    const farm = state.farm;
-    w.write(clamp(farm.cols, LIMITS.farmSide), 6);
-    w.write(clamp(farm.rows, LIMITS.farmSide), 6);
-    for (let i = 0; i < farm.cols * farm.rows; i++) {
-      const t = farm.tiles[i];
-      w.writeBool(t.tilled);
-      if (!t.tilled) continue;
-      w.writeBool(t.watered);
-      w.write(t.crop, 5);
-      if (t.crop !== FS.CROP_NONE) w.write(clamp(t.growth, LIMITS.growth), 5);
-    }
+    // Farm fields (one per farmland object, by its field number: see FS.Areas.fields)
+    const fields = state.farm.fields.slice(0, LIMITS.fields);
+    w.write(Math.max(1, fields.length) - 1, 3);
+    fields.forEach(function (f) {
+      w.write(clamp(f.cols, LIMITS.farmSide), 6);
+      w.write(clamp(f.rows, LIMITS.farmSide), 6);
+      for (let i = 0; i < f.cols * f.rows; i++) {
+        const t = f.tiles[i];
+        w.writeBool(t.tilled);
+        if (!t.tilled) continue;
+        w.writeBool(t.watered);
+        w.write(t.crop, 5);
+        if (t.crop !== FS.CROP_NONE) w.write(clamp(t.growth, LIMITS.growth), 5);
+      }
+    });
 
     // Villagers. Stored as (count - 1) so 6 bits cover 1-64 villagers.
     w.write(clamp(state.npcs.length, LIMITS.npcs) - 1, 6);
@@ -106,23 +112,23 @@
     w.write(clamp(state.flags.length, LIMITS.flags), 8);
     state.flags.slice(0, LIMITS.flags).forEach(function (f) { w.writeBool(f); });
 
-    // [v2] Wallet: one amount per currency
+    // Wallet: one amount per currency
     w.write(clamp(state.wallet.length, LIMITS.currencies), 4);
     state.wallet.slice(0, LIMITS.currencies).forEach(function (n) { w.write(clamp(n, LIMITS.money), 24); });
 
-    // [v2] Player look
+    // Player look
     w.writeBool(!!state.look);
     if (state.look) {
-      w.write(A.bodies.get(state.look.body).id, 2);
-      w.write(A.skins.get(state.look.skin).id, 4);
-      w.write(A.hairs.get(state.look.hair).id, 5);
-      w.write(A.hairColors.get(state.look.hairColor).id, 4);
-      w.write(A.outfits.get(state.look.outfit).id, 8);
+      const look = A.fullLook(state.look);
+      A.LOOK_FIELDS.forEach(function (f) {
+        const id = A[f[1]].get(look[f[0]]).id;
+        FS.assert(id < (1 << f[2]), 'look ' + f[0] + ' "' + look[f[0]] + '" doesn\'t fit the save (' + f[2] + ' bits)');
+        w.write(id, f[2]);
+      });
     }
 
-    // [v2] Outfits owned
-    w.write(clamp(state.outfits.length, LIMITS.outfits), 8);
-    state.outfits.slice(0, LIMITS.outfits).forEach(function (o) { w.writeBool(o); });
+    // Chapter
+    w.write(Math.max(1, Math.min(LIMITS.chapter, state.chapter || 1)) - 1, 3);
 
     // Checksum
     const bytes = w.finish();
@@ -142,13 +148,18 @@
 
     const r = new BP.BitReader(body);
     const version = r.read(8);
-    if (version >= 1 && version <= VERSION) return upgrade(read(r, version));
+    if (version >= OLDEST && version <= VERSION) return upgrade(read(r, version));
+    if (version < OLDEST) {
+      const old = new Error('save version ' + version + ' is from a test version of the game that can\'t be read any more');
+      old.kind = 'older';  // see Session.problem
+      throw old;
+    }
     const e = new Error('unknown save version ' + version + ' (made by a newer game?)');
     e.kind = 'newer';      // see Session.problem
     throw e;
   }
 
-  /** Read versions 1 to 3 (they share most of the layout). */
+  /** Read a save (version 5). */
   function read(r, version) {
     const A = FS.Appearance;
     const s = {};
@@ -156,13 +167,12 @@
     s.day = r.read(16);
     s.time = r.read(11);
     s.wallet = [];
-    if (version === 1) s.wallet[0] = r.read(24);   // v1 had a single "money" amount
     s.shipped = r.read(20);
     s.energy = r.read(7);
 
     s.pos = null;
     if (r.readBool()) {
-      const area = FS.Areas.byId(r.read(areaBits(version)));
+      const area = FS.Areas.byId(r.read(AREA_BITS));
       const x = r.read(8), y = r.read(8);
       const facing = FS.State.FACINGS[r.read(2)];
       // If the area was removed in an update, the player just wakes up at home.
@@ -180,17 +190,21 @@
       s.inventory.push(FS.Items.byId(id) ? { id: id, qty: qty } : null);
     }
 
-    const cols = r.read(6), rows = r.read(6);
-    s.farm = { cols: cols, rows: rows, tiles: [] };
-    for (let i = 0; i < cols * rows; i++) {
-      const t = FS.State.emptyFarmTile();
-      t.tilled = r.readBool();
-      if (t.tilled) {
-        t.watered = r.readBool();
-        t.crop = r.read(5);
-        if (t.crop !== FS.CROP_NONE) t.growth = r.read(5);
+    const fieldCount = r.read(3) + 1;
+    s.farm = { fields: [] };
+    for (let f = 0; f < fieldCount; f++) {
+      const cols = r.read(6), rows = r.read(6), field = { cols: cols, rows: rows, tiles: [] };
+      for (let i = 0; i < cols * rows; i++) {
+        const t = FS.State.emptyFarmTile();
+        t.tilled = r.readBool();
+        if (t.tilled) {
+          t.watered = r.readBool();
+          t.crop = r.read(5);
+          if (t.crop !== FS.CROP_NONE) t.growth = r.read(5);
+        }
+        field.tiles.push(t);
       }
-      s.farm.tiles.push(t);
+      s.farm.fields.push(field);
     }
 
     const npcCount = r.read(6) + 1;
@@ -203,31 +217,26 @@
     s.flags = [];
     for (let i = 0; i < flagCount; i++) s.flags.push(r.readBool());
 
-    s.look = null;
-    s.outfits = [];
-    if (version >= 2) {
-      const currencies = r.read(4);
-      for (let i = 0; i < currencies; i++) s.wallet[i] = r.read(24);
+    const currencies = r.read(4);
+    for (let i = 0; i < currencies; i++) s.wallet[i] = r.read(24);
 
-      if (r.readBool()) {
-        const body = A.bodies.byId(r.read(2)), skin = A.skins.byId(r.read(4)), hair = A.hairs.byId(r.read(5));
-        const hairColor = A.hairColors.byId(r.read(4)), outfit = A.outfits.byId(r.read(8));
-        const d = A.defaultLook();
-        // Any part removed in an update falls back to the default.
-        s.look = {
-          body: body ? body.key : d.body, skin: skin ? skin.key : d.skin, hair: hair ? hair.key : d.hair,
-          hairColor: hairColor ? hairColor.key : d.hairColor, outfit: outfit ? outfit.key : d.outfit
-        };
-      }
-      const outfits = r.read(8);
-      for (let i = 0; i < outfits; i++) s.outfits.push(r.readBool());
+    s.look = null;
+    if (r.readBool()) {
+      // Any part removed in an update falls back to "none" (or the first colour)
+      const parts = {};
+      A.LOOK_FIELDS.forEach(function (f) {
+        const e = A[f[1]].byId(r.read(f[2]));
+        if (e) parts[f[0]] = e.key;
+      });
+      s.look = A.fullLook(parts);
     }
+    s.chapter = r.read(3) + 1;
     return s;
   }
 
   /**
    * Bring a decoded save up to date with the CURRENT data tables, for example
-   * after an update added villagers, flags, currencies, outfits or inventory
+   * after an update added villagers, flags, currencies or inventory
    * slots, or changed the size of the field.
    */
   function upgrade(s) {
@@ -237,21 +246,23 @@
     while (s.npcs.length < fresh.npcs.length) s.npcs.push({ friend: 0, talked: false, gifted: false });
     while (s.flags.length < fresh.flags.length) s.flags.push(false);
     while (s.wallet.length < fresh.wallet.length) s.wallet.push(0);
-    while (s.outfits.length < fresh.outfits.length) s.outfits.push(false);
     if (s.selected >= s.inventory.length) s.selected = 0;
+    // A chapter removed in an update: the last one there is
+    s.chapter = Math.max(1, Math.min(FS.Chapters.count, s.chapter || 1));
 
-    // Field size changed? Copy the old field into the top-left of the new one.
-    if (s.farm.cols !== fresh.farm.cols || s.farm.rows !== fresh.farm.rows) {
-      for (let r = 0; r < Math.min(s.farm.rows, fresh.farm.rows); r++) {
-        for (let c = 0; c < Math.min(s.farm.cols, fresh.farm.cols); c++) {
-          fresh.farm.tiles[r * fresh.farm.cols + c] = s.farm.tiles[r * s.farm.cols + c];
-        }
+    // Fields added, removed or resized in an update: each saved field is copied into the top-left
+    // of the field it now is (new fields start bare).
+    fresh.farm.fields.forEach(function (nf, i) {
+      const old = s.farm.fields[i];
+      if (!old) return;
+      for (let r = 0; r < Math.min(old.rows, nf.rows); r++) {
+        for (let c = 0; c < Math.min(old.cols, nf.cols); c++) nf.tiles[r * nf.cols + c] = old.tiles[r * old.cols + c];
       }
-      s.farm = fresh.farm;
-    }
+    });
+    s.farm = fresh.farm;
 
     // A crop removed in an update becomes withered instead of crashing.
-    s.farm.tiles.forEach(function (t) {
+    FS.Farming.eachTile(s, function (t) {
       if (t.crop !== FS.CROP_NONE && t.crop !== FS.CROP_WITHERED && !FS.Crops.byId(t.crop)) {
         t.crop = FS.CROP_WITHERED;
       }

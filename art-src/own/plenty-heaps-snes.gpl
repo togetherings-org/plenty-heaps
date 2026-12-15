@@ -1,0 +1,71 @@
+GIMP Palette
+Name: Plenty Heaps (SNES)
+Columns: 8
+#
+# The game's colours, all on the Super Nintendo's 15-bit grid (tools/snes_colours.py).
+ 90  57  57	palette #5a3939
+140 123 115	palette #8c7b73
+206 181 165	palette #ceb5a5
+247 247 222	palette #f7f7de
+132  90 148	palette #845a94
+189 132 189	palette #bd84bd
+140 132 214	palette #8c84d6
+181  57  82	palette #b53952
+255  82  82	palette #ff5252
+255 132 181	palette #ff84b5
+156  90  74	palette #9c5a4a
+231 165 132	palette #e7a584
+255 156  82	palette #ff9c52
+255 231 132	palette #ffe784
+ 57 107  66	palette #396b42
+123 156  57	palette #7b9c39
+ 66 165 132	palette #42a584
+148 214 156	palette #94d69c
+ 33  90  99	palette #215a63
+ 24 107 165	palette #186ba5
+ 74 165 206	palette #4aa5ce
+173 206 255	palette #adceff
+ 99  66  90	extra #63425a
+123  57  66	extra #7b3942
+ 74  74  82	extra #4a4a52
+173  66  99	extra #ad4263
+198 156 198	extra #c69cc6
+239 222 156	extra #efde9c
+ 74  74  57	extra #4a4a39
+239 222 165	extra #efdea5
+123  74  66	extra #7b4a42
+173 123  99	extra #ad7b63
+123 156 123	extra #7b9c7b
+  0   0   0	extra #000000
+255 189 173	extra #ffbdad
+123  66  90	extra #7b425a
+123 189 214	extra #7bbdd6
+ 74 132 173	extra #4a84ad
+ 49  33  41	skin s0 shadow
+ 82  49  49	skin s0 base
+123  82  66	skin s0 light
+ 24  16  16	skin s0 outline
+ 66  41  49	skin s1 shadow
+107  66  57	skin s1 base
+156  99  74	skin s1 light
+ 41  24  24	skin s1 outline
+ 90  57  74	skin s2 shadow
+132  82  66	skin s2 base
+189 123  90	skin s2 light
+123  74  90	skin s3 shadow
+148  90  99	skin s4 shadow
+198 132  99	skin s4 base
+239 189 140	skin s4 light
+222 156 123	skin s5 base
+255 214 148	skin s5 light
+189 123 107	skin s6 shadow
+239 189 156	skin s6 base
+255 231 198	skin s6 light
+206 148 132	skin s7 shadow
+247 214 189	skin s7 base
+255 247 231	skin s7 light
+ 49  41  49	hair black shadow
+ 74  57  66	hair black base
+107  90 107	hair black light
+ 33  24  24	hair black outline
+ 57  49  57	hair black outline shade

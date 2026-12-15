@@ -44,15 +44,20 @@
   .maps li { padding: 4px 6px; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; }
   .maps li:hover { background: #3a332c; }
   .maps li.on { background: var(--green); }
+  .maps li.version { padding-left: 18px; font-size: 13px; }
   .maps small { color: var(--muted); }
   .maps li.on small { color: var(--text); }
   .checker { image-rendering: pixelated; border: 1px solid var(--line); background:
              repeating-conic-gradient(#3a332c 0% 25%, #2a2622 0% 50%) 0 0 / 16px 16px; }
   #palette, #source { display: block; cursor: pointer; width: 100%; }
   .scroll { max-height: 360px; overflow: auto; }
-  .stamps { display: flex; flex-wrap: wrap; gap: 6px; }
-  .stamps button { padding: 2px; display: flex; flex-direction: column; align-items: center; font-size: 11px; }
-  .stamps canvas { image-rendering: pixelated; }
+  #palette-bar { flex-wrap: nowrap; }
+  #palette-bar select { max-width: 36%; padding: 3px 2px; }
+  #palette-bar input { flex: 1; min-width: 0; }
+  .prop-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .prop-list button.on { outline: 2px solid #e8c170; }
+  .prop-list button { padding: 2px; display: flex; flex-direction: column; align-items: center; font-size: 11px; }
+  .prop-list canvas { image-rendering: pixelated; }
   .problems { margin: 0; padding-left: 18px; }
   .problems li { margin: 3px 0; cursor: pointer; }
   .problems li.note { color: var(--muted); }
@@ -71,6 +76,17 @@
   .rules { list-style: none; padding: 0; margin: 4px 0; font-size: 12px; }
   .rules li { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 1px 0; }
   .rules button { padding: 0 6px; }
+  #here-menu { position: fixed; z-index: 50; min-width: 240px; max-width: 340px; max-height: 80vh; overflow: auto; background: var(--panel);
+               border: 1px solid var(--accent); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.5); padding: 4px 0; font-size: 13px; }
+  #here-menu .here-head { padding: 6px 10px 2px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  #here-menu .here-item { display: flex; align-items: center; gap: 8px; padding: 3px 10px; }
+  #here-menu .here-item.pick { cursor: pointer; }
+  #here-menu .here-item.pick:hover { background: #3a332c; }
+  #here-menu .here-item > span { flex: 1; line-height: 1.2; }
+  #here-menu small { color: var(--muted); }
+  #here-menu canvas { image-rendering: pixelated; width: 32px; height: 32px; background: #101014; flex: none; }
+  #here-menu .here-x { padding: 0 6px; }
+  #here-menu .here-item > .here-dot { flex: none; width: 12px; height: 12px; border-radius: 3px; }
 </style>
 </head>
 <body>
@@ -109,12 +125,14 @@
   <div id="inspector"></div>
   <h2>Tiles</h2>
   <p class="hint">Click or drag to choose tiles. Red corner: solid. Blue corner: animated. X / Y flip the brush, Z turns it.</p>
+  <div id="palette-bar" class="buttons"></div>
   <div class="scroll"><canvas id="palette" class="checker"></canvas></div>
   <p><span id="tile-name" class="muted"></span></p>
   <div class="buttons" id="tile-buttons"></div>
-  <h2>Stamps</h2>
-  <p class="hint">Whole objects (a hut, a tree) on every layer at once. Make your own with the Select tool.</p>
-  <div class="stamps" id="stamps"></div>
+  <h2>Props</h2>
+  <p class="hint">Things that stand on the ground (a hut, a tree, a fence), placed as one thing in half squares and drawn in front of or behind the player by their base line. Choose one, then click the map (Props tool, P).</p>
+  <div class="prop-list" id="prop-list"></div>
+  <div class="buttons" id="prop-buttons"></div>
   <details id="sources-box"><summary>Add tiles from the art</summary><div id="sources"></div></details>
   <details><summary>Seasons</summary><div id="seasons"></div></details>
   <details><summary>Animated objects and shore foam</summary><div id="objects-box"></div></details>
@@ -125,9 +143,15 @@
 <dialog id="dialog"><form method="dialog" id="dialog-form"></form></dialog>
 
 <script src="/src/namespace.js"></script>
+<script src="/src/data/chapters.js"></script>
+<script src="/src/config.js"></script>
+<script src="/src/core/calendar.js"></script>
+<script src="/src/core/sky.js"></script>
 <script src="/src/core/mapView.js"></script>
+<script src="/src/core/water.js"></script>
 <script src="atlas.js"></script>
 <script src="editor.js"></script>
 <script src="tilelist.js"></script>
+<script src="props.js"></script>
 </body>
 </html>

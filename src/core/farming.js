@@ -5,8 +5,11 @@
  * no drawing, so they can be unit-tested and reused (e.g. by a future
  * shopkeeping mode that needs to know what's growing).
  *
- * Coordinates (c, r) are column and row INSIDE the farmland rectangle,
- * starting at 0,0 in its top-left corner.
+ * Coordinates (c, r) are column and row INSIDE a field (a farmland
+ * rectangle), starting at 0,0 in its top-left corner; f is the field's
+ * number (FS.Areas.fields), 0 when left out. A field that isn't there yet in
+ * this chapter, or is fallow (resting), can't be worked: 'not_field' and
+ * 'fallow'.
  *
  * Each action returns a short result code; the scene turns codes into
  * on-screen messages and sounds.
@@ -15,11 +18,23 @@
   'use strict';
 
   const Farming = {
-    /** The farm tile at (c, r), or null if outside the field. */
-    tile: function (state, c, r) {
-      const f = state.farm;
-      if (c < 0 || r < 0 || c >= f.cols || r >= f.rows) return null;
-      return f.tiles[r * f.cols + c];
+    /** The farm tile at (c, r) of field f (0 if left out), or null if outside it. */
+    tile: function (state, c, r, f) {
+      const fl = state.farm.fields[f || 0];
+      if (!fl || c < 0 || r < 0 || c >= fl.cols || r >= fl.rows) return null;
+      return fl.tiles[r * fl.cols + c];
+    },
+
+    /** Every tile of every field: fn(tile, field number). */
+    eachTile: function (state, fn) {
+      state.farm.fields.forEach(function (fl, f) { fl.tiles.forEach(function (t) { fn(t, f); }); });
+    },
+
+    /** Can field f be worked in this chapter? 'ok', 'not_field' (not there yet) or 'fallow'. */
+    fieldState: function (state, f) {
+      const def = FS.Areas.fields()[f || 0], ch = FS.State.chapter(state);
+      if (!def || !FS.Areas.fieldThere(def, ch)) return 'not_field';
+      return FS.Areas.fieldFallow(def, ch) ? 'fallow' : 'ok';
     },
 
     /** Crop definition planted on a tile, or null (also null if withered). */
@@ -40,9 +55,10 @@
 
     // ----------------------------------------------------------------- actions
     /** Hoe: turn grass into tilled soil, or clear a withered plant. */
-    till: function (state, c, r) {
-      const t = Farming.tile(state, c, r);
+    till: function (state, c, r, f) {
+      const t = Farming.tile(state, c, r, f), ok = Farming.fieldState(state, f);
       if (!t) return 'not_field';
+      if (ok !== 'ok') return ok;
       if (t.crop === FS.CROP_WITHERED) { t.crop = FS.CROP_NONE; t.growth = 0; return 'cleared'; }
       if (t.crop !== FS.CROP_NONE) return 'occupied';
       if (t.tilled) return 'nothing';
@@ -53,9 +69,10 @@
     },
 
     /** Watering can: water tilled soil (planted or not). */
-    water: function (state, c, r) {
-      const t = Farming.tile(state, c, r);
+    water: function (state, c, r, f) {
+      const t = Farming.tile(state, c, r, f), ok = Farming.fieldState(state, f);
       if (!t) return 'not_field';
+      if (ok !== 'ok') return ok;
       if (!t.tilled) return 'need_tilled';
       if (t.watered) return 'nothing';
       t.watered = true;
@@ -63,9 +80,10 @@
     },
 
     /** Plant a seed item on tilled, empty soil. */
-    plant: function (state, c, r, seedItem) {
-      const t = Farming.tile(state, c, r);
+    plant: function (state, c, r, seedItem, f) {
+      const t = Farming.tile(state, c, r, f), ok = Farming.fieldState(state, f);
       if (!t) return 'not_field';
+      if (ok !== 'ok') return ok;
       if (!t.tilled) return 'need_tilled';
       if (t.crop !== FS.CROP_NONE) return 'occupied';
       const crop = FS.Crops.get(seedItem.crop);
@@ -79,8 +97,8 @@
      * Pick a ripe crop. Returns {code, item, qty}. Crops with regrowDays stay
      * planted and need that many more watered days.
      */
-    harvest: function (state, c, r) {
-      const t = Farming.tile(state, c, r);
+    harvest: function (state, c, r, f) {
+      const t = Farming.tile(state, c, r, f);
       if (!Farming.isRipe(t)) return { code: 'not_ripe' };
       const crop = Farming.cropOf(t);
       if (!FS.State.canFit(state, crop.produce, crop.yield)) return { code: 'bag_full' };
@@ -97,7 +115,7 @@
     /** Rain has watered the field: every tilled tile is wet. Returns how many got wet. */
     rainWater: function (state) {
       let n = 0;
-      state.farm.tiles.forEach(function (t) { if (t.tilled && !t.watered) { t.watered = true; n++; } });
+      Farming.eachTile(state, function (t) { if (t.tilled && !t.watered) { t.watered = true; n++; } });
       return n;
     },
 
@@ -125,10 +143,15 @@
       return FS.Tiles.idx('crop_' + crop.key + '_' + stage);
     },
 
-    /** Which picture shows the soil under it, or -1 for untilled ground. */
-    soilFrame: function (tile) {
+    /**
+     * Which picture shows the soil under it, or -1 for untilled ground. Heaps next to each other
+     * across join into one long row (left, right: the field tiles beside it, or null): the row
+     * pieces come from the tile list (FarmSim.Tiles.rows). Wet and dry heaps join the same row.
+     */
+    soilFrame: function (tile, left, right) {
       if (!tile.tilled) return -1;
-      return FS.Tiles.idx(tile.watered ? 'heap_wet' : 'heap');
+      const base = FS.Tiles.idx(tile.watered ? 'heap_wet' : 'heap');
+      return FS.MapView.rowPiece(base, !!(left && left.tilled), !!(right && right.tilled));
     }
   };
 

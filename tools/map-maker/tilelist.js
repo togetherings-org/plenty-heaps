@@ -15,6 +15,7 @@ let sourceName = '';
 let sourceImage = null;
 let ruleFrom = null, ruleTo = null;
 let ruleSeason = 'harmattan';
+let lastCategory = 'other';     // the category new tiles were last given
 const SZ = 2;                  // the source sheet is shown at 2x
 
 function catTiles() { return P.catalog.tiles; }
@@ -40,29 +41,27 @@ async function refreshCatalog(message) {
   if (plan.problems && plan.problems.length) status('Tile list: ' + plan.problems[0]);
   else status(message || 'Not saved yet');
   drawPalette();
-  drawStamps();
+  showPropList();
   showTileList();
   requestDraw();
 }
 
-/** Every use of tile numbers in maps and stamps, renumbered by fn(old) -> new. */
+/** Every use of tile numbers in maps, renumbered by fn(old) -> new (props use tiles' names). */
 function renumberTiles(fn) {
   Object.values(P.maps).forEach(m => m.layers.forEach(l => {
-    if (l.type !== 'tilelayer' || l.name === 'collision' || l.name === 'tide') return;
+    if (l.type !== 'tilelayer' || l.name === 'collision' || l.name === 'tide' || l.name === 'edges') return;
     l.data = l.data.map(g => (g ? gidFlags(g) + fn(gidIdx(g)) + 1 : 0));
-  }));
-  P.stamps.forEach(st => Object.keys(st.layers).forEach(k => {
-    st.layers[k] = st.layers[k].map(v => (v < 0 ? v : gidFlags(v + 1) + fn(cellIdx(v))));
   }));
   brush = { w: 1, h: 1, layers: { current: [tileIdx('grass') || 0] } };
   clipboard = null;
 }
 
 function tileUsed(i) {
-  const inMaps = Object.values(P.maps).some(m => m.layers.some(l => l.type === 'tilelayer' && l.name !== 'collision' && l.name !== 'tide' &&
+  const inMaps = Object.values(P.maps).some(m => m.layers.some(l => l.type === 'tilelayer' && l.name !== 'collision' && l.name !== 'tide' && l.name !== 'edges' &&
     l.data.some(g => g && gidIdx(g) === i)));
-  const inStamps = P.stamps.some(st => Object.values(st.layers).some(a => a.some(v => cellIdx(v) === i)));
-  return inMaps || inStamps;
+  const name = catTiles()[i] && catTiles()[i].name;
+  const inProps = (P.catalog.props || []).some(pd => pd.layers.some(lay => lay.indexOf(name) !== -1));
+  return inMaps || inProps;
 }
 
 function uniqueTileName(base) {
@@ -79,8 +78,14 @@ function showTileButtons() {
   const chosen = chosenTiles(), one = chosen.length === 1 ? catTiles()[chosen[0]] : null;
   box.appendChild(el('button', { text: 'Solid / walkable', title: 'Make the chosen tiles solid, or walkable, on every map', onclick: toggleSolid }));
   box.appendChild(el('button', { text: 'Rename…', disabled: !one || !!one.locked, title: one && one.locked ? 'The game\'s code uses this name' : '', onclick: () => renameTile(chosen[0]) }));
+  box.appendChild(el('button', { text: 'Category…', disabled: !chosen.length, title: 'Which section of the palette the chosen tiles are in', onclick: () => categoryDialog(chosen) }));
+  box.appendChild(el('button', { text: 'Row…', disabled: !one || !!one.autotile, title: 'Tiles that join their neighbours across into a row (heaps, a fence): its end and middle pieces', onclick: () => rowDialog(chosen[0]) }));
   box.appendChild(el('button', { text: 'Recoloured copy…', disabled: !haveArt(), title: 'New tiles: the chosen ones with colours swapped', onclick: recolorDialog }));
   box.appendChild(el('button', { class: 'danger', text: 'Remove…', disabled: !haveArt(), title: 'Remove the chosen tiles from the list (only ones no map uses)', onclick: removeTiles }));
+  const b2 = el('div', { class: 'buttons' });
+  b2.appendChild(el('button', { text: 'Categories…', title: 'Add, rename, remove and order the palette\'s categories', onclick: categoriesDialog }));
+  b2.appendChild(el('button', { text: 'Sort the tile list by category…', disabled: !haveArt(), title: haveArt() ? 'Put the tile list (and the game\'s tile image) in category order' : 'Needs the art packs in art-src/ to redraw the tile image', onclick: sortTileList }));
+  box.appendChild(b2);
   if (!haveArt()) box.appendChild(el('p', { class: 'hint', text: 'The art packs aren\'t in art-src/ on this computer, so tiles can\'t be added or redrawn here. You can still paint, and change solid, names, seasons and shore foam.' }));
 }
 
@@ -103,8 +108,38 @@ function renameTile(i) {
     Object.keys(rules).forEach(k => { if (rules[k] === old) rules[k] = n; });
     if (rules[old] !== undefined) { rules[n] = rules[old]; delete rules[old]; }
   });
-  catTiles().forEach(x => { if (x.autotile && x.autotile.under === old) x.autotile.under = n; });
+  (P.catalog.props || []).forEach(pd => { pd.layers = pd.layers.map(lay => lay.map(v => (v === old ? n : v))); });
+  catTiles().forEach(x => {
+    if (x.autotile && x.autotile.under === old) x.autotile.under = n;
+    if (x.row) ['left', 'mid', 'right'].forEach(k => { if (x.row[k] === old) x.row[k] = n; });
+  });
   refreshCatalog();
+}
+
+/**
+ * Make a tile a row: painted (or, for heaps, tilled) next to tiles of the same group, left or
+ * right, it's drawn with its left end, middle or right end piece. Rows join across only.
+ */
+function rowDialog(i) {
+  const t = catTiles()[i], r = t.row || {};
+  const others = [{ value: '', text: '(choose)' }].concat(catTiles().filter((x, k) => k !== i).map(x => x.name));
+  const group = el('input', { value: r.group || t.name });
+  const pick = {};
+  const fields = [el('p', { class: 'hint', text: t.name + ' is the tile on its own. Next to others of its group it shows these pieces. Tiles in the same group join each other (wet and dry heaps make one row).' }),
+    row('Group', group)];
+  ['left', 'mid', 'right'].forEach(k => {
+    pick[k] = select(others, r[k] || '', () => {});
+    fields.push(row({ left: 'Left end', mid: 'Middle', right: 'Right end' }[k], pick[k]));
+  });
+  const none = el('input', { type: 'checkbox' });
+  if (t.row) fields.push(el('label', { class: 'row' }, [none, ' Not a row any more']));
+  dialog('Row: ' + t.name, fields, () => {
+    if (none.checked) { delete t.row; refreshCatalog('The tile ' + t.name + ' isn\'t a row any more.'); return; }
+    if (!pick.left.value || !pick.mid.value || !pick.right.value) { alert('Choose all three pieces.'); return; }
+    const g = group.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_') || t.name;
+    t.row = { group: g, left: pick.left.value, mid: pick.mid.value, right: pick.right.value };
+    refreshCatalog('The tile ' + t.name + ' joins its neighbours in rows (once saved).');
+  });
 }
 
 function removeTiles() {
@@ -112,8 +147,10 @@ function removeTiles() {
   const locked = list.filter(i => catTiles()[i].locked).map(i => catTiles()[i].name);
   if (locked.length) { alert('The game\'s code uses ' + locked.join(', ') + ': give them a new picture instead.'); return; }
   const used = list.filter(tileUsed).map(i => catTiles()[i].name);
-  if (used.length) { alert('These are on a map or in a stamp: ' + used.join(', ') + '.'); return; }
+  if (used.length) { alert('These are on a map or in a prop: ' + used.join(', ') + '.'); return; }
   const names = list.map(i => catTiles()[i].name);
+  const inRows = names.filter(n => catTiles().some(x => x.row && ['left', 'mid', 'right'].some(k => x.row[k] === n)));
+  if (inRows.length) { alert('A row uses ' + inRows.join(', ') + ' as a piece. Change that row first.'); return; }
   const inRules = names.filter(n => Object.values(P.catalog.seasons || {}).some(r => r[n] !== undefined || Object.values(r).indexOf(n) !== -1));
   if (inRules.length) { alert('A season\'s rules use ' + inRules.join(', ') + '. Remove those rules first.'); return; }
   if (!confirm('Remove ' + names.join(', ') + ' from the tile list? (This can\'t be undone, but nothing is lost until you save.)')) return;
@@ -149,7 +186,7 @@ function recolorDialog() {
     }
     list.forEach(i => {
       const t = catTiles()[i];
-      catTiles().push({ name: uniqueTileName(t.name + '_' + key), src: t.src, x: t.x, y: t.y, recolor: key, solid: t.solid || undefined });
+      catTiles().push({ name: uniqueTileName(t.name + '_' + key), src: t.src, x: t.x, y: t.y, recolor: key, solid: t.solid || undefined, cat: t.cat });
     });
     refreshCatalog('Added ' + list.length + ' recoloured tile' + (list.length > 1 ? 's' : '') + ' at the end of the list.');
   });
@@ -172,7 +209,7 @@ function showSources() {
   b.appendChild(el('button', { text: 'Add as an animated object…', title: 'Frames of any size (shore foam, fish, washing...)', onclick: addObject }));
   box.appendChild(b);
   let dragging = false;
-  const cell = e => { const r = c.getBoundingClientRect(), k = c.width / r.width; return { x: Math.floor((e.clientX - r.left) * k / (T * SZ)), y: Math.floor((e.clientY - r.top) * k / (T * SZ)) }; };
+  const cell = e => { const p = canvasPoint(c, e); return { x: Math.floor(p.x / (T * SZ)), y: Math.floor(p.y / (T * SZ)) }; };
   c.addEventListener('mousedown', e => { const p = cell(e); sourceSel = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; dragging = true; drawSource(); });
   c.addEventListener('mousemove', e => { if (!dragging) return; const p = cell(e); sourceSel.x1 = p.x; sourceSel.y1 = p.y; drawSource(); });
   window.addEventListener('mouseup', () => { dragging = false; });
@@ -218,26 +255,24 @@ function addSourceTiles() {
   if (!sel) return;
   const name = el('input', { value: baseName().toLowerCase() });
   const isSolid = el('input', { type: 'checkbox' });
-  const stamp = el('input', { type: 'checkbox', checked: sel.cells.length > 1 });
-  dialog('Add ' + sel.cells.length + ' tile' + (sel.cells.length > 1 ? 's' : ''), [row('Name', name),
+  const asProp = el('input', { type: 'checkbox', checked: sel.cells.length > 1 });
+  const cat = select(categories(), paletteView.only || lastCategory, v => { lastCategory = v; });
+  dialog('Add ' + sel.cells.length + ' tile' + (sel.cells.length > 1 ? 's' : ''), [row('Name', name), row('Category', cat),
     el('label', { class: 'row' }, [isSolid, 'Solid (blocks the player)']),
-    el('label', { class: 'row' }, [stamp, 'Also make a stamp of them']),
+    el('label', { class: 'row' }, [asProp, 'Also make a prop of them (a hut, a tree: placed as one thing)']),
     el('p', { class: 'hint', text: 'Several squares are named name_column_row. New tiles go at the end of the list.' })], () => {
     const base = name.value.trim() || 'tile';
     const first = catTiles().length;
     sel.cells.forEach(c => {
-      const t = { name: uniqueTileName(sel.cells.length > 1 ? base + '_' + c.c + '_' + c.r : base), src: c.src, x: c.x, y: c.y };
+      const t = { name: uniqueTileName(sel.cells.length > 1 ? base + '_' + c.c + '_' + c.r : base), src: c.src, x: c.x, y: c.y, cat: cat.value };
       if (isSolid.checked) t.solid = true;
       catTiles().push(t);
     });
-    if (stamp.checked && sel.cells.length > 1) {
-      const n = sel.rect.w * sel.rect.h, layers = { ground: new Array(n).fill(-1), decor: [], above: new Array(n).fill(-1) };
-      for (let i = 0; i < n; i++) layers.decor.push(first + i);
-      P.stamps.push({ name: base, width: sel.rect.w, height: sel.rect.h, layers: layers });
+    if (asProp.checked && sel.cells.length > 1) {
+      const names = catTiles().slice(first).map(t => t.name);
+      addPropDef({ name: uniquePropName(base), w: sel.rect.w, h: sel.rect.h, layers: [names], solid: [], base: sel.rect.h * T, kind: 'stand', cat: cat.value });
     }
-    const cols = P.tiles.columns;
-    paletteChoice = { x0: first % cols, y0: Math.floor(first / cols), x1: first % cols, y1: Math.floor(first / cols) };
-    refreshCatalog('Added ' + sel.cells.length + ' tile' + (sel.cells.length > 1 ? 's' : '') + ' at the end of the list.');
+    refreshCatalog('Added ' + sel.cells.length + ' tile' + (sel.cells.length > 1 ? 's' : '') + ' at the end of the list.').then(() => showTileInPalette(first));
   });
 }
 
@@ -287,7 +322,7 @@ function addAutotile() {
     row('Drawn over', under), el('label', { class: 'row' }, [isSolid, 'Solid (like water)'])], () => {
     const a = { src: sourceName, x: sel.rect.x, y: sel.rect.y, frames: Math.max(1, +frames.value || 1), step: Math.max(1, +step.value || 2), ms: Math.max(50, +ms.value || 300) };
     if (under.value) a.under = under.value;
-    const t = { name: uniqueTileName(name.value.trim() || 'autotile'), autotile: a };
+    const t = { name: uniqueTileName(name.value.trim() || 'autotile'), autotile: a, cat: paletteView.only || (categories().indexOf('water') !== -1 ? 'water' : 'other') };
     if (isSolid.checked) t.solid = true;
     catTiles().push(t);
     refreshCatalog('Added the autotile ' + t.name + '. Paint it like any tile.');
@@ -360,7 +395,7 @@ function showObjectList() {
   box.appendChild(ul);
   box.appendChild(el('p', { class: 'hint', text: 'Add more from a sheet above (Add as an animated object). Place them with the Objects tool, kind anim.' }));
   box.appendChild(el('h2', { text: 'Shore foam' }));
-  box.appendChild(el('p', { class: 'hint', text: 'Foam along the water\'s edge (outdoor maps), moving with the tide. Which object, by where the land is:' }));
+  box.appendChild(el('p', { class: 'hint', text: 'Foam along the water\'s edge (outdoor maps), moving with the tide. Which object, by where the land is (a beach with waves has none; a calm shore has it along the water\'s edge):' }));
   P.catalog.shore = P.catalog.shore || {};
   [['north', 'Land to the north'], ['south', 'Land to the south'], ['east', 'Land to the east'], ['west', 'Land to the west']].forEach(([side, label]) => {
     box.appendChild(row(label, select([{ value: '', text: '(none)' }].concat(objs.map(o => o.name)), P.catalog.shore[side] || '', v => {
@@ -375,4 +410,94 @@ function showTileList() {
   if (!$('source')) showSources();
   showSeasons();
   showObjectList();
+}
+
+// ------------------------------------------------------------ categories
+/** Put the chosen tiles in a category (or a new one). */
+function categoryDialog(list) {
+  const names = list.map(i => catTiles()[i].name);
+  const cat = select(categories().concat([{ value: '+', text: 'A new category…' }]), categoryOf(list[0]), () => {});
+  const fresh = el('input', { placeholder: 'like fences' });
+  dialog('Category of ' + (names.length === 1 ? names[0] : names.length + ' tiles'), [row('Category', cat), row('New one', fresh),
+    el('p', { class: 'hint', text: 'Categories only group the palette; maps don\'t change. Sort the tile list by category to put the game\'s tile image in the same order.' })], () => {
+    let c = cat.value;
+    if (c === '+') {
+      c = fresh.value.trim().toLowerCase().replace(/[^a-z0-9_ ]/g, '').replace(/ +/g, '_');
+      if (!c) { alert('Write a name for the new category.'); return; }
+      if (categories().indexOf(c) === -1) categories().splice(categories().length - 1, 0, c);   // before "other"
+    }
+    list.forEach(i => { catTiles()[i].cat = c; });
+    lastCategory = c;
+    refreshCatalog(names.length + ' tile' + (names.length > 1 ? 's' : '') + ' moved to ' + c + '.').then(() => showTileInPalette(list[0]));
+  });
+}
+
+/** Order, rename, add and remove categories. */
+function categoriesDialog() {
+  const work = categories().slice();
+  const renames = {};
+  const box = el('div');
+  const draw = () => {
+    box.textContent = '';
+    const ul = el('ul', { class: 'rules' });
+    work.forEach((c, k) => {
+      let orig = c;
+      while (renames[orig]) orig = renames[orig];
+      const count = catTiles().filter((t, i) => categoryOf(i) === orig).length;
+      const btns = el('span', {}, [
+        el('button', { type: 'button', text: '↑', disabled: k === 0 || c === 'other', onclick: () => { work.splice(k - 1, 0, work.splice(k, 1)[0]); draw(); } }), ' ',
+        el('button', { type: 'button', text: '↓', disabled: k >= work.length - 2 || c === 'other', onclick: () => { work.splice(k + 1, 0, work.splice(k, 1)[0]); draw(); } }), ' ',
+        el('button', { type: 'button', text: 'Rename', disabled: c === 'other', onclick: () => {
+          const n = (prompt('A new name for ' + c + ':', c) || '').trim().toLowerCase().replace(/[^a-z0-9_ ]/g, '').replace(/ +/g, '_');
+          if (!n || n === c) return;
+          if (work.indexOf(n) !== -1) { alert('There is already a category called ' + n + '.'); return; }
+          work[k] = n; renames[n] = c; draw();
+        } }), ' ',
+        el('button', { type: 'button', text: 'Remove', disabled: c === 'other', title: 'Its tiles go to "other"', onclick: () => { work.splice(k, 1); draw(); } })
+      ]);
+      ul.appendChild(el('li', {}, [el('span', { text: c + (count ? ' (' + count + ')' : '') }), btns]));
+    });
+    box.appendChild(ul);
+    const fresh = el('input', { placeholder: 'a new category' });
+    box.appendChild(el('p', {}, [fresh, ' ', el('button', { type: 'button', text: 'Add', onclick: () => {
+      const n = fresh.value.trim().toLowerCase().replace(/[^a-z0-9_ ]/g, '').replace(/ +/g, '_');
+      if (n && work.indexOf(n) === -1) { work.splice(work.length - 1, 0, n); draw(); }
+    } })]));
+  };
+  draw();
+  dialog('Categories', [el('p', { class: 'hint', text: 'The palette shows them in this order, and Sort the tile list uses it too. "other" holds every tile without a category.' }), box], () => {
+    // Follow renames (old name -> new), then tiles in removed categories go to "other"
+    const back = {};
+    Object.keys(renames).forEach(n => { let o = renames[n]; while (renames[o]) o = renames[o]; back[o] = n; });
+    catTiles().forEach(t => {
+      if (t.cat && back[t.cat]) t.cat = back[t.cat];
+      if (t.cat && work.indexOf(t.cat) === -1) delete t.cat;
+    });
+    P.catalog.categories = work;
+    if (paletteView.only && work.indexOf(paletteView.only) === -1) paletteView.only = '';
+    showPaletteBar();
+    refreshCatalog('Categories changed.');
+  });
+}
+
+/**
+ * Put the tile list in category order (keeping each category's tiles in their order, and the
+ * first tile, "empty", first). Every map is renumbered to match, and the game's tile
+ * image is redrawn in the new order when you save.
+ */
+function sortTileList() {
+  const order = categories();
+  const idx = catTiles().map((t, i) => i);
+  const rank = i => (i === 0 ? -1 : order.indexOf(categoryOf(i)));
+  const sorted = idx.slice().sort((a, b) => rank(a) - rank(b) || a - b);
+  if (sorted.every((v, k) => v === k)) { status('The tile list is already in category order.'); return; }
+  if (!confirm('Put the tile list in category order?\n\nEvery map open here is renumbered to match, so they look the same. ' +
+    'Maps that aren\'t in this folder (another computer, another branch) would show the wrong tiles. Undo is cleared. Nothing is written until you save.')) return;
+  const newIndex = [];
+  sorted.forEach((old, k) => { newIndex[old] = k; });
+  P.catalog.tiles = sorted.map(i => catTiles()[i]);
+  renumberTiles(i => newIndex[i]);
+  undoStack = []; redoStack = [];
+  paletteChoice = { x0: 1, y0: 0, x1: 1, y1: 0 };
+  refreshCatalog('Sorted the tile list by category. Save to keep it (the tile image is redrawn).');
 }

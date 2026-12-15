@@ -30,12 +30,13 @@
 
   // Shared text styles. The device's own font is used for now; see the note
   // in strings.js about a pixel font for local-language letters.
-  const FONT = 'Verdana, Arial, sans-serif';
+  const FONT = FS.Config.FONT, TEXT = FS.Config.TEXT, TEXT_BIG = FS.Config.TEXT_BIG;
+  const PAD = FS.Config.TEXT_PAD, PAD_BIG = FS.Config.TEXT_BIG_PAD;
   const CR = FS.Colors;
-  const STYLE = { fontFamily: FONT, fontSize: '13px', color: CR.cream };
-  const STYLE_SHADOW = { fontFamily: FONT, fontSize: '13px', color: CR.cream, stroke: CR.dark, strokeThickness: 3 };
-  const STYLE_SMALL = { fontFamily: FONT, fontSize: '10px', color: CR.cream, stroke: CR.dark, strokeThickness: 3 };
-  const STYLE_DIALOG = { fontFamily: FONT, fontSize: '14px', color: CR.cream, lineSpacing: 4, wordWrap: { width: W - 88 } };
+  const STYLE = { fontFamily: FONT, fontSize: TEXT, padding: PAD, color: CR.cream };
+  const STYLE_SHADOW = { fontFamily: FONT, fontSize: TEXT, padding: PAD, color: CR.cream, stroke: CR.dark, strokeThickness: 3 };
+  const STYLE_SMALL = { fontFamily: FONT, fontSize: TEXT, padding: PAD, color: CR.cream, stroke: CR.dark, strokeThickness: 3 };
+  const STYLE_DIALOG = { fontFamily: FONT, fontSize: TEXT, padding: PAD, color: CR.cream, lineSpacing: 4, wordWrap: { width: W - 88 } };
 
   // Hotbar layout
   const SLOT = 34, GAP = 2;
@@ -69,7 +70,7 @@
 
     // ============================================================== OVERLAYS
     createWeatherOverlay() {
-      this.night = this.add.rectangle(0, 0, W, H, 0x0a1038, 0).setOrigin(0, 0).setDepth(0);
+      this.night = this.add.rectangle(0, 0, W, H, 0x081039, 0).setOrigin(0, 0).setDepth(0);
       this.rain = this.add.graphics().setDepth(1);
       this.drops = [];
       for (let i = 0; i < 70; i++) {
@@ -83,13 +84,13 @@
 
       // Night: dark from dusk to first light, fading through twilight (sky.js).
       const dark = outdoor ? (1 - FS.Sky.light(state.day, state.time)) * 0.55 : 0;
-      this.night.setFillStyle(0x0a1038, dark);
+      this.night.setFillStyle(0x081039, dark);
 
       // Rain streaks: heavier and faster in a storm.
       this.rain.clear();
       const spell = outdoor ? FS.Weather.spellAt(state.seed, state.day, state.time) : null;
       if (!spell) return;
-      this.rain.lineStyle(1, 0xb8d4ff, spell.heavy ? 0.7 : 0.45);
+      this.rain.lineStyle(1, 0xbdd6ff, spell.heavy ? 0.7 : 0.45);
       const fall = delta * (spell.heavy ? 0.6 : 0.4);
       this.drops.forEach(function (d) {
         d.y += fall; d.x -= fall * 0.25;
@@ -137,8 +138,8 @@
         const pct = state.energy / C.MAX_ENERGY;
         const g = this.energyBar;
         g.clear();
-        g.fillStyle(0x593b3d, 1).fillRect(W - 126, 26, 112, 7);
-        g.fillStyle(pct > 0.3 ? 0x92d69a : 0xff5654, 1).fillRect(W - 126, 26, Math.round(112 * pct), 7);
+        g.fillStyle(0x5a3939, 1).fillRect(W - 126, 26, 112, 7);
+        g.fillStyle(pct > 0.3 ? 0x94d69c : 0xff5252, 1).fillRect(W - 126, 26, Math.round(112 * pct), 7);
       }
 
       if (this.debugText) {
@@ -216,10 +217,10 @@
       this.dlgBox = this.add.image(x, y, FS.UIArt.panel(this, w, h)).setOrigin(0, 0).setDepth(30).setInteractive();
       this.dlgBox.on('pointerdown', this.pressAction, this);
       this.dlgName = this.add.text(x + 14, y - 13, '', {
-        fontFamily: FONT, fontSize: '13px', color: CR.dark, backgroundColor: CR.yellow, padding: { x: 7, y: 3 }
+        fontFamily: FONT, fontSize: TEXT, color: CR.dark, backgroundColor: CR.yellow, padding: { x: 7, y: 3 }
       }).setDepth(31);
       this.dlgText = this.add.text(x + 20, y + 18, '', STYLE_DIALOG).setDepth(31);
-      this.dlgMore = this.add.text(x + w - 16, y + h - 10, '>>', { fontFamily: FONT, fontSize: '12px', color: CR.yellow })
+      this.dlgMore = this.add.text(x + w - 16, y + h - 10, '>>', { fontFamily: FONT, fontSize: TEXT, padding: PAD, color: CR.yellow })
         .setOrigin(1, 1).setDepth(31);
       this.setDialogueVisible(false);
     }
@@ -277,7 +278,7 @@
       const opts = config.options;
       const rowH = 24, w = 420;
       const titleObj = this.add.text(0, 0, config.title || '', {
-        fontFamily: FONT, fontSize: '14px', color: CR.yellow, wordWrap: { width: w - 40 }
+        fontFamily: FONT, fontSize: TEXT, padding: PAD, color: CR.yellow, wordWrap: { width: w - 40 }
       });
       const titleH = config.title ? titleObj.height + 12 : 0;
       const h = titleH + opts.length * rowH + 30;
@@ -293,12 +294,12 @@
         const hit = this.add.rectangle(x + 12, ry, w - 24, rowH - 2, CR.yellowHex, 0).setOrigin(0, 0).setInteractive();
         hit.on('pointerdown', function () { this.menu.cursor = i; this.pickMenu(); }, this);
         const label = this.add.text(x + 34, ry + 3, opt.label, {
-          fontFamily: FONT, fontSize: '14px', color: opt.dim ? '#b2a89a' : CR.cream
+          fontFamily: FONT, fontSize: TEXT, padding: PAD, color: opt.dim ? '#ada594' : CR.cream
         });
         objs.push(hit, label);
         return { hit: hit, label: label };
       }, this);
-      const pointer = this.add.text(x + 18, 0, '>', { fontFamily: FONT, fontSize: '14px', color: CR.yellow });
+      const pointer = this.add.text(x + 18, 0, '>', { fontFamily: FONT, fontSize: TEXT, padding: PAD, color: CR.yellow });
       objs.push(pointer);
       // Window at the back, text on top of it.
       objs.forEach(function (o) { o.setDepth(o === objs[0] ? 40 : 41); });
@@ -351,7 +352,7 @@
     openShop(shopKey, cursor) {
       const state = FS.Session.state;
       const season = FS.State.calendar(state).season;
-      const stock = FS.Items.list.filter(function (it) { return it.kind === 'seed' && it.buy > 0; });
+      const stock = FS.Items.list.filter(function (it) { return (it.kind === 'seed' || it.stall) && it.buy > 0; });
 
       const options = stock.map(function (it) {
         const inSeason = FS.Crops.get(it.crop).seasons.indexOf(season) !== -1;

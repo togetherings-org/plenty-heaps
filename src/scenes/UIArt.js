@@ -27,8 +27,8 @@
 
   // Colours from the Petixel palette, for code that draws shapes or text.
   FS.Colors = {
-    cream: '#f8f4de', yellow: '#ffe484', dark: '#593b3d', blue: '#206fa9', sky: '#b2d0ff',
-    creamHex: 0xf8f4de, yellowHex: 0xffe484, darkHex: 0x593b3d, blueHex: 0x206fa9,
+    cream: '#f7f7de', yellow: '#ffe784', dark: '#5a3939', blue: '#186ba5', sky: '#adceff',
+    creamHex: 0xf7f7de, yellowHex: 0xffe784, darkHex: 0x5a3939, blueHex: 0x186ba5,
     panelFill: 'rgba(32, 72, 110, 0.94)'
   };
 

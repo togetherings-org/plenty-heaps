@@ -112,7 +112,7 @@ assets/                 the game's images: tiles.png and objects.png (drawn by t
 art-src/own/            the game's own drawings (the packs and pictures made from them stay on
                         your computer, in art-src/petixel/ and art-src/made/)
 maps-src/               the maps (.tmj, Tiled's format) - edit them with the map maker;
-                        tiles.json is the tile list; stamps.json the stamps; tileset.json is generated
+                        tiles.json is the tile list and the props; tileset.json is generated
 src/
   namespace.js, config.js     the FarmSim object; tuning values
   core/                 no Phaser: game rules, saving, the palette swap, the calendar, rain,
@@ -155,8 +155,13 @@ No picture is drawn in code: every one comes from a sheet in `art-src/`.
 - Edit a picture in its sheet (Aseprite, LibreSprite...), then save in the map maker (tiles) or run
   `tools/build_assets.py` (the rest).
 
-Characters are made by a palette swap: one body sheet and one hair sheet give every skin tone,
-hair colour and outfit (`src/data/appearance.js`, `src/core/charRecolor.js`).
+The text uses the pixel font **m5x7 extended** (`assets/fonts/m5x7extended.ttf`, based on Daniel
+Linssen's m5x7), which has the Krio letters ɛ, ɔ and ŋ. It's crisp only at 16px and 32px
+(`FONT`, `TEXT` and `TEXT_BIG` in `src/config.js`).
+
+Characters are made by a palette swap: one sheet per body, hairstyle or piece of clothing gives
+it in every skin tone or colour (`src/data/appearance.js`, `src/core/charRecolor.js`,
+`src/scenes/CharacterArt.js`).
 
 ## How to add things
 
@@ -170,17 +175,24 @@ hair colour and outfit (`src/data/appearance.js`, `src/core/charRecolor.js`).
   an entry in `src/data/crops.js`, seed and produce in `src/data/items.js` (icons in
   `build_assets.py`), names in `src/data/strings.js`.
 - **A villager:** an entry with a `look` in `src/data/npcs.js` (the map maker's Looks page can set
-  it), lines in `strings.js`, and an `npc` object in a map.
+  it), lines in `strings.js`, and an `npc` object in a map. For the chapters of the player's life
+  (`src/data/chapters.js`): `chapters: '3+'` if they arrive later, `looks: { 4: {...} }` for a new
+  look from a chapter on, and `lines.chapter3` for what they say then.
 - **A currency** (Kissi pennies): see the top of `src/data/currencies.js`.
+- **Clothing, a hat, glasses, a beard, a colour:** an entry in its list in
+  `src/data/appearance.js` (with the next free id, within the list's limit: the save has a set number
+  of bits for each part), its sheet in `assets/chars/` (see the notes there), and a name in
+  `strings.js` if the creation screen shows it.
 
 ## Save rules
 
 - Saves store **IDs, never names**. Never change or reuse an `id` after release, and never change
   `id` in `edugame.json`: learners' saves are kept under it.
-- Adding items, crops, villagers, flags, areas, currencies or outfits needs no change to the save
+- Adding items, crops, villagers, flags, areas, currencies or clothes needs no change to the save
   format; old saves upgrade when they load.
-- A new kind of saved data means a new format version in `src/core/saveCodec.js`, and old versions
-  must keep loading.
+- A new kind of saved data means a new format version in `src/core/saveCodec.js`. Until release,
+  older test saves are refused and a new farm starts; once learners play, old versions must keep
+  loading.
 
 ## Licence
 

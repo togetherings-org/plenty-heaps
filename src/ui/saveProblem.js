@@ -38,7 +38,7 @@
       title.id = 'save-problem-title';
       title.textContent = FS.t('save_problem_title');
       const text = document.createElement('p');
-      text.textContent = FS.t(problem.kind === 'newer' ? 'save_problem_newer' : 'save_problem_damaged');
+      text.textContent = FS.t(problem.kind === 'newer' ? 'save_problem_newer' : problem.kind === 'older' ? 'save_problem_older' : 'save_problem_damaged');
       const note = document.createElement('p');
       note.textContent = FS.t('save_problem_unsaved');
       const stay = button(FS.t('save_play_without'), true);

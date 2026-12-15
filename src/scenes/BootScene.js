@@ -29,16 +29,15 @@
     preload() {
       // Simple loading bar - on a slow device the first load can take a moment.
       const w = C.GAME_WIDTH, h = C.GAME_HEIGHT;
-      const bar = this.add.rectangle(w / 2 - 100, h / 2, 0, 8, 0xffe484).setOrigin(0, 0.5);
-      this.add.rectangle(w / 2, h / 2, 204, 12).setStrokeStyle(1, 0xf8f4de);
+      const bar = this.add.rectangle(w / 2 - 100, h / 2, 0, 8, 0xffe784).setOrigin(0, 0.5);
+      this.add.rectangle(w / 2, h / 2, 204, 12).setStrokeStyle(1, 0xf7f7de);
       this.load.on('progress', function (p) { bar.width = 200 * p; });
 
       this.load.image('tiles_src', 'assets/tiles.png');
       this.load.image('objects', 'assets/objects.png');
       this.load.spritesheet('items', 'assets/items.png', { frameWidth: 16, frameHeight: 16 });
-      this.load.image('body_m', 'assets/chars/body_m.png');
-      this.load.image('body_f', 'assets/chars/body_f.png');
-      this.load.image('hair', 'assets/chars/hair.png');
+      // Bodies, blush, hair and every clothing sheet a look can use (FS.CharacterArt.sheetKeys)
+      FS.CharacterArt.sheetKeys().forEach(function (k) { this.load.image(k, 'assets/chars/' + k + '.png'); }, this);
       Object.keys(FS.CRITTERS).forEach(function (k) {
         const c = FS.CRITTERS[k];
         this.load.spritesheet(k, 'assets/chars/' + k + '.png', { frameWidth: c.frameWidth, frameHeight: c.frameHeight });
@@ -48,6 +47,15 @@
     }
 
     create() {
+      // Phaser draws text with whatever font the browser has ready, so wait for the pixel font
+      // (index.html's @font-face) first. If it can't load, the fallback fonts are used.
+      const go = this.ready.bind(this);
+      if (document.fonts && document.fonts.load) {
+        Promise.race([document.fonts.load(FS.Config.TEXT + ' m5x7extended', 'Aɛ'), new Promise(function (ok) { setTimeout(ok, 3000); })]).then(go, go);
+      } else go();
+    }
+
+    ready() {
       // The tile texture (with animated tiles) and the animated objects.
       // (The World scene hands Phaser each map as it looks at the moment: see mapView.js.)
       FS.TileArt.init(this);
@@ -56,7 +64,11 @@
       Object.keys(FS.CRITTERS).forEach(function (k) { FS.CharacterArt.makeWalkAnims(this, k, 6); }, this);
 
       // Villagers' sprites, made from their looks.
-      FS.Npcs.list.forEach(function (npc) { FS.CharacterArt.build(this, 'char-' + npc.key, npc.look); }, this);
+      // Every villager's look, and their later looks (npcs.js "looks": char-kadi@4...)
+      FS.Npcs.list.forEach(function (npc) {
+        FS.CharacterArt.build(this, 'char-' + npc.key, npc.look);
+        Object.keys(npc.looks || {}).forEach(function (k) { FS.CharacterArt.build(this, 'char-' + npc.key + '@' + k, npc.looks[k]); }, this);
+      }, this);
 
       FS.UIArt.makeTextures(this);
 

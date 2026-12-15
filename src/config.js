@@ -24,6 +24,19 @@
     WORLD_ZOOM: 2,
     TILE: 16,                          // tile size in pixels (must match Tiled)
 
+    // ---- Text ---------------------------------------------------------------
+    // m5x7 extended (assets/fonts/m5x7extended.ttf): a pixel font with the
+    // Krio letters (ɛ ɔ ŋ). Its pixels are square only at multiples of 16px:
+    // TEXT is ordinary text (one font pixel = one screen pixel), TEXT_BIG
+    // titles (two). BootScene waits for the font before showing any text.
+    FONT: 'm5x7extended, Verdana, Arial, sans-serif',
+    TEXT: '16px',
+    TEXT_BIG: '32px',
+    // The browser measures this font's descenders (g, y, ŋ) too short: room below each line
+    // (two font pixels) so they aren't cut off.
+    TEXT_PAD: { bottom: 2 },
+    TEXT_BIG_PAD: { bottom: 4 },
+
     // Characters are 16x32. Only the feet collide: a box this size, this far
     // from the top of the frame. The feet's centre is FEET_Y px below the
     // sprite's centre, used to stand characters on a tile.
@@ -63,7 +76,7 @@
     // ---- New game -----------------------------------------------------------
     START_WALLET: { cowrie: 200 },     // starting money per currency
     START_ITEMS: [                     // [itemKey, quantity]
-      ['hoe', 1], ['can', 1], ['seed_maize', 8], ['seed_krainkrain', 6]
+      ['hoe', 1], ['can', 1], ['calabash', 1], ['seed_maize', 8], ['seed_krainkrain', 6]
     ],
 
     // ---- SCORM / LMS ----------------------------------------------------------

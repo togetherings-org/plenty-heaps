@@ -12,6 +12,7 @@
  *   {
  *     seed       world seed (weather and other randomness come from this)
  *     day        days since the game started (0 = first day)
+ *     chapter    the chapter of the player's life (1-, data/chapters.js)
  *     time       minutes since midnight (360 = 06:00)
  *     wallet     money: an amount per currency, index = currency id
  *                (use FarmSim.Wallet to read/change it)
@@ -21,12 +22,12 @@
  *                or null = wake up at home (start of day)
  *     selected   index of the selected hotbar slot
  *     inventory  array of {id, qty} or null for empty slots
- *     farm       {cols, rows, tiles: [{tilled, watered, crop, growth}]}
+ *     farm       {fields: [{cols, rows, tiles: [{tilled, watered, crop, growth}]}]},
+ *                one per farmland object, by field number (FS.Areas.fields)
  *     npcs       per villager id: {friend, talked, gifted}
  *     flags      array of booleans, index = flag id
- *     look       how the player looks {body, skin, hair, hairColor, outfit}
+ *     look       how the player looks: every part (FS.Appearance.LOOK_FIELDS)
  *                (keys from data/appearance.js), or null = not created yet
- *     outfits    outfits the player owns: array of booleans, index = outfit id
  *   }
  */
 (function (FS) {
@@ -44,10 +45,10 @@
 
     /** Create a fresh game. */
     newGame: function (seed) {
-      const plot = FS.Areas.farmland();
       const state = {
         seed: seed === undefined ? FS.Rng.newSeed() : seed,
         day: 0,
+        chapter: 1,
         time: C.DAY_START_MIN,
         wallet: [],
         shipped: 0,
@@ -55,17 +56,19 @@
         pos: null,
         selected: 0,
         inventory: [],
-        farm: { cols: plot.cols, rows: plot.rows, tiles: [] },
+        // One field per farmland object (FS.Areas.fields), whether or not it's there yet
+        farm: { fields: FS.Areas.fields().map(function (f) {
+          const tiles = [];
+          for (let i = 0; i < f.cols * f.rows; i++) tiles.push(emptyFarmTile());
+          return { cols: f.cols, rows: f.rows, tiles: tiles };
+        }) },
         npcs: [],
         flags: [],
-        look: null,
-        outfits: []
+        look: null
       };
       for (let i = 0; i <= FS.Currencies.highestId; i++) state.wallet.push(0);
       Object.keys(C.START_WALLET).forEach(function (k) { FS.Wallet.add(state, k, C.START_WALLET[k]); });
-      for (let i = 0; i <= FS.Appearance.outfits.highestId; i++) state.outfits.push(false);
       for (let i = 0; i < C.INVENTORY_SLOTS; i++) state.inventory.push(null);
-      for (let i = 0; i < plot.cols * plot.rows; i++) state.farm.tiles.push(emptyFarmTile());
       // One entry per villager / flag id in use. Adding villagers or flags in an
       // update simply makes these lists longer (see upgrade() in saveCodec.js).
       for (let i = 0; i <= FS.Npcs.highestId; i++) state.npcs.push({ friend: 0, talked: false, gifted: false });
@@ -80,6 +83,9 @@
     // ---------------------------------------------------------------- calendar
     /** Season, day of season, day of year and year for the current day (calendar.js). */
     calendar: function (state) { return FS.Calendar.of(state.day); },
+
+    /** The chapter of the player's life (data/chapters.js). */
+    chapter: function (state) { return FS.Chapters.of(state); },
 
     /** Is it raining right now? Worked out from the seed, never saved (weather.js). */
     isRaining: function (state) { return FS.Weather.isRainingAt(state.seed, state.day, state.time); },
@@ -153,12 +159,9 @@
     npc: function (state, key) { return state.npcs[FS.Npcs.get(key).id]; },
 
     // ------------------------------------------------------------------ looks
-    /** Set the player's look, and mark its outfit as owned. */
+    /** Set the player's look (every part: missing ones are "none"). */
     setLook: function (state, look) {
-      state.look = {
-        body: look.body, skin: look.skin, hair: look.hair, hairColor: look.hairColor, outfit: look.outfit
-      };
-      state.outfits[FS.Appearance.outfits.get(look.outfit).id] = true;
+      state.look = FS.Appearance.fullLook(look);
     }
   };
 
