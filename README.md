@@ -1,7 +1,7 @@
 # Plenty Heaps
 
 A 16-bit-style farming game set in a coastal West African village, built with **Phaser 3** and
-[EduGame Kit](https://github.com/togetherings/edugame-kit). It's a **Saved Game**: each learner's
+[EduGame Kit](https://github.com/togetherings-org/edugame-kit). It's a **Saved Game**: each learner's
 farm is saved, with no scores. One zip works in Kolibri (through Kolibri Studio), Moodle and other
 SCORM 1.2 learning systems, RACHEL and Kiwix.
 
@@ -22,7 +22,7 @@ See **DESIGN.md** for the game's design decisions.
 ## Playing it while you work on it
 
 - **With the kit (saves like the real thing):** install it once
-  (`pip install git+https://github.com/togetherings/edugame-kit.git`), then run
+  (`pip install git+https://github.com/togetherings-org/edugame-kit.git`), then run
   `edugame preview .` in this folder.
 - **Without the kit:** serve the folder with VS Code's Live Server and open `index.html`. The
   game saves in the browser by itself (the kit's helper isn't there until a build).

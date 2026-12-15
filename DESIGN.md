@@ -3,7 +3,7 @@
 The record of what has been decided, and what is still open. Read this at the
 start of any work session; update it whenever a decision changes.
 
-*Last updated: 9 November 2026 (moved to GitHub: togetherings/plenty-heaps)*
+*Last updated: 9 November 2026 (moved to GitHub: togetherings-org/plenty-heaps)*
 
 ---
 
