@@ -24,6 +24,11 @@ See **DESIGN.md** for the game's design decisions.
 - **Ambient life:** wandering hens, chicks and crabs.
 - **Controls:** keyboard and touch.
 
+## Accessibility
+
+[ACCESSIBILITY.md](ACCESSIBILITY.md) says what it does so that everyone can play it (the keyboard, screen
+readers, colour, text size, motion, and touch), and what it doesn't do yet.
+
 ## Playing it while you work on it
 
 - **With the kit (saves like the real thing):** install it once
