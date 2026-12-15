@@ -34,7 +34,7 @@
   // A simple message channel between scenes (e.g. the action button).
   FS.bus = new Phaser.Events.EventEmitter();
 
-  // EduGame Kit's save helper (edugame.js) is in every build. It finds out
+  // Edugame Kit's save helper (edugame.js) is in every build. It finds out
   // where the game is running (Kolibri, a learning system, the browser...) and
   // loads the save, so wait for it. Without it (the raw folder served by Live
   // Server, with no build) the game saves by itself.
@@ -106,7 +106,7 @@
   // or leaving the resource in Kolibri fires "pagehide" (and only then hides
   // the page): save there, once, and not again after.
   //
-  // With EduGame Kit's helper, the last save goes in its "leave" event, which
+  // With Edugame Kit's helper, the last save goes in its "leave" event, which
   // runs on pagehide just before the helper ends the SCORM session.
   let closing = false;
   function lastSave() {

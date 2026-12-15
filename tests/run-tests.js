@@ -663,7 +663,7 @@ test('SCORM storage uses suspend_data, sets suspend exit, refuses oversize', () 
   assert.ok(FS.State.getFlag(FS.Session.state, C.COMPLETION_FLAG), 'reloaded from SCORM');
 });
 
-test('with EduGame Kit: saves through the helper, completes once, loads its save', () => {
+test('with Edugame Kit: saves through the helper, completes once, loads its save', () => {
   const calls = [];
   global.EduGame = {
     save: t => { calls.push(['save', t]); return Promise.resolve(); },

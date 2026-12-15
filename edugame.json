@@ -16,7 +16,7 @@
     "header": false
   },
   "exclude": [
-    "README.md",
+    "README.md", "ACCESSIBILITY.md",
     "DESIGN.md",
     "maps-src/*",
     "tools/*",
@@ -24,5 +24,6 @@
     "dev/*",
     "art-src/*",
     "docs/*"
-  ]
+  ],
+  "catalogue": {"category": "game", "kolibri": {"categories": ["daily_life"], "activities": ["explore"]}, "themes": ["sierra-leone", "money"], "players": "solo", "try_next": ["bobo-na-mi"]}
 }
