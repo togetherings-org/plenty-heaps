@@ -682,8 +682,8 @@ for as long as the player likes. Titles are placeholders.
 #### Story threads (planned)
 
 The full plan, season by season, with choices, saved values and map
-changes, is the shared doc **Plenty Heaps — Story Events and Quests by
-Chapter** (https://claude.ai/artifact/GZpowzr5aAuhV6Yxdngg1L). In short:
+changes, is in **[docs/STORY.md](docs/STORY.md)** (Plenty Heaps — Story Events and
+Quests by Chapter). In short:
 
 - **The idea:** every new thing brings a gain and a new pressure on nature,
   and the village handles it together. Chapters 1–2: what's precious, and the
