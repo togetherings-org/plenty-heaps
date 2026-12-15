@@ -59,6 +59,21 @@ Add these to the address:
 | Close, back | X / Esc | ↩ button |
 | Pick item | 1–9, 0, Q / E | Tap the slot |
 
+## Working on it: the develop branch
+
+Changes go to the **`develop`** branch first, straight away, with no pull request. When an update is ready,
+a pull request brings `develop` into `main` (merged with "Create a merge commit", not squashed), and releases
+are made from `main`.
+
+- **Each push to `develop`** runs the quick checks (`.github/workflows/quick.yml`): the game's tests, the map
+  maker's checks and `edugame check`, in about a minute. A push that changes only documents skips them.
+- **The pull request into `main`** runs the full checks (Build): the zips, a real Kolibri and the Edugame Hub
+  games page. To run them on `develop` before that: Actions > Build > Run workflow, on `develop`.
+- **Bigger or uncertain work** (a whole new system) gets its own short branch off `develop`, merged into
+  `develop` when it works.
+- **Pull before you start** (GitHub Desktop: Fetch origin), since more than one person or chat may push.
+- After Dependabot's kit updates are merged into `main`, merge `main` into `develop`.
+
 ## Tests and builds
 
 `node tests/run-tests.js` checks the save format (including that old saves still load), the

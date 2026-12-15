@@ -1,0 +1,43 @@
+# Quick checks for the develop branch: every push there runs the game's own tests, the map maker's
+# checks and "edugame check" (about a minute; no Kolibri or browser). The full checks (Build) run
+# on the pull request from develop into main. A newer push stops the older run, and a push that
+# changes only documents skips it. To run the full checks on develop: Actions > Build > Run workflow.
+name: Quick checks
+
+on:
+  push:
+    branches: [develop]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "games-page-screenshots/**"
+  workflow_dispatch:
+
+concurrency:
+  group: quick-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    name: Quick checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: The game's tests
+        run: node tests/run-tests.js
+      - name: The map maker's checks
+        if: always()
+        run: python tools/map_maker.py --check && python tests/test_map_maker.py
+      - name: Edugame Kit's check
+        if: always()
+        run: |
+          # The kit release Build uses (its "uses:" line), so both check the same way.
+          ref=$(grep -o 'edugame-kit/.github/workflows/game.yml@v[0-9.]*' .github/workflows/build.yml | cut -d@ -f2)
+          pip install "edugame-kit @ git+https://github.com/togetherings-org/edugame-kit@$ref"
+          edugame check .
