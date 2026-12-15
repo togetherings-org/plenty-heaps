@@ -11,7 +11,7 @@ maps together, including the rooms inside buildings. Then press **Play here** to
 1. **Python 3.8 or later.** On Windows, get it from [python.org](https://www.python.org/downloads/) and tick
    **Add python.exe to PATH** in the installer. Nothing else is needed.
 2. **A copy of the game.** The easiest way is [GitHub Desktop](https://desktop.github.com/): **File > Clone
-   repository**, choose `togetherings/plenty-heaps`, and pick a folder.
+   repository**, choose `togetherings-org/plenty-heaps`, and pick a folder.
 
 ## Opening it
 

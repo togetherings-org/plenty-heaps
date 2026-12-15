@@ -1,7 +1,7 @@
 # Plenty Heaps
 
 A 16-bit-style farming game set in a coastal West African village, built with **Phaser 3** and
-[EduGame Kit](https://github.com/togetherings/edugame-kit). It's a **Saved Game**: each learner's
+[Edugame Kit](https://github.com/togetherings-org/edugame-kit). It's a **Saved Game**: each learner's
 farm is saved, with no scores. One zip works in Kolibri (through Kolibri Studio), Moodle and other
 SCORM 1.2 learning systems, RACHEL and Kiwix.
 
@@ -27,7 +27,7 @@ See **DESIGN.md** for the game's design decisions.
 ## Playing it while you work on it
 
 - **With the kit (saves like the real thing):** install it once
-  (`pip install git+https://github.com/togetherings/edugame-kit.git`), then run
+  (`pip install git+https://github.com/togetherings-org/edugame-kit.git`), then run
   `edugame preview .` in this folder.
 - **Without the kit:** serve the folder with VS Code's Live Server and open `index.html`. The
   game saves in the browser by itself (the kit's helper isn't there until a build).
@@ -60,18 +60,18 @@ Add these to the address:
 worst-case save size, farming, seasons, money, appearance, map links and saving through the kit.
 
 On GitHub, every push and pull request runs the **Build** workflow, which must pass ("Checks
-passed") before anything reaches `main`. Its steps are EduGame Kit's (`game.yml`, at the kit
+passed") before anything reaches `main`. Its steps are Edugame Kit's (`game.yml`, at the kit
 release named in `.github/workflows/build.yml`). It runs:
 1. the game's tests,
 2. `edugame check`,
 3. `edugame build`,
-4. **Real Kolibri**: EduGame Kit's `edugame kolibri-test` adds the zip to a channel in a real
+4. **Real Kolibri**: Edugame Kit's `edugame kolibri-test` adds the zip to a channel in a real
    Kolibri and plays it in Learn as a learner (the steps are in `tests/kolibri_play.py`): the
    save must reach Kolibri, fit SCORM 1.2, complete the activity and come back next time.
    Then it damages the save and checks nothing writes over it. Screenshots are in the run's
    **Artifacts** (kolibri-screenshots).
 
-**Kit updates:** when EduGame Kit has a new release, Dependabot opens a pull request here that
+**Kit updates:** when Edugame Kit has a new release, Dependabot opens a pull request here that
 moves `build.yml` and `pages.yml` to it, and these checks run on it. Read the kit's notes in the
 pull request ("What games need to do"), and merge it when the checks pass.
 

@@ -10,7 +10,7 @@
  *   finish()          -> called when the page is closing
  *
  * Which storage is used (FarmSim.Storage.create):
- *   1. EduGame Kit's save helper (edugame.js) - in every build made by
+ *   1. Edugame Kit's save helper (edugame.js) - in every build made by
  *      `edugame build` or `edugame preview`. The helper picks the platform
  *      itself: Kolibri Games, SCORM 1.2 (Kolibri Learn, Moodle...), the
  *      Sugarizer Journal, or the browser. It must be the ONLY code that talks
@@ -126,9 +126,9 @@
     finish() {}
   }
 
-  // -------------------------------------------------------- EduGame Kit
+  // -------------------------------------------------------- Edugame Kit
   /**
-   * Saves through EduGame Kit's helper. The game's save string is passed as it
+   * Saves through Edugame Kit's helper. The game's save string is passed as it
    * is: the helper keeps it in its own record ({"_v": 1, "_save": "<string>", ...})
    * and allows up to 3,900 characters for it (our worst case is about 500).
    * EduGame.ready() must have finished before this is made (see main.js).

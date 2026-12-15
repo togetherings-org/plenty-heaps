@@ -62,7 +62,7 @@ the name mixes Krio and English anyway, and "Plenty Heaps" reads better.
 | Tiles | 16×16 | Matches the art packs and Tiled |
 | Characters | **16×32** (3 frames × 4 directions) | From the Petixel art packs |
 | Maps | Tiled-format `.tmj` files, made with the game's own map maker → one generated script | Easy linking of maps and rooms; still opens in Tiled; no network loading |
-| Kit | **EduGame Kit**, as a **Saved Game** (no scores) | Same zip for Kolibri, SCORM LMSs, RACHEL, Kiwix; GitHub builds it |
+| Kit | **Edugame Kit**, as a **Saved Game** (no scores) | Same zip for Kolibri, SCORM LMSs, RACHEL, Kiwix; GitHub builds it |
 | Saving | Through the kit's helper (`edugame.js`): SCORM `suspend_data`, Kolibri Games, or the browser | The helper picks the platform; the game never touches SCORM itself |
 | Package | `edugame build`: one zip for every platform | Built and checked by GitHub Actions |
 | Kit header / Options | **Off** (`"header": false`) | Settings will live in an in-game menu (see Open decisions) |
@@ -673,7 +673,7 @@ world.
 
 1. ✅ Vertical slice: farm, village, house; farming loop; saving; touch controls
 2. ✅ Purchased art, character creation, Cowrie currency
-3. ✅ Moved to GitHub with EduGame Kit (Saved Game)
+3. ✅ Moved to GitHub with Edugame Kit (Saved Game)
 3b. ✅ Four seasons, rain spells, daylight, moon and tides; the map maker's tile
     list (import from the art, flip and turn, autotiles, animation, seasons'
     swap rules, layers shown only sometimes, tide heights, shore foam) and
