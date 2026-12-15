@@ -1,21 +1,29 @@
-# Checks the game, builds its zips and plays it in a real Kolibri, every time something is
-# pushed. Started from "edugame new --github". The steps are EduGame Kit's (its game.yml workflow),
+# Checks the game, builds its zips and plays it in a real Kolibri, on every pull request and every
+# change to main. Started from "edugame new --github". The steps are Edugame Kit's (its game.yml workflow),
 # at the kit release named after "@": Dependabot (.github/dependabot.yml) opens a pull request
 # here when a new kit release comes out, and these checks run on it.
 #
-#   * Every push: the zips are in the run's "Artifacts" (Actions tab > the run > game-zips),
+#   * Every run: the zips are in the run's "Artifacts" (Actions tab > the run > game-zips),
 #     so you can try them without installing anything. Screenshots of the game in Kolibri are
 #     in "kolibri-screenshots".
+#   * A pull request that changes only documents (README, CHANGELOG, docs/ ...) skips the slow
+#     checks: nothing learners get has changed.
 #   * Publish a release (Releases > Draft a new release, with a tag like v0.1.0 that matches
 #     "version" in edugame.json): the zips are attached to it.
 name: Build
 
 on:
   push:
+    branches: [main]     # pull requests run the checks themselves: pushing to their branch doesn't run them twice
   pull_request:
   release:
     types: [published]
   workflow_dispatch:
+
+# A newer push to the same pull request stops the checks still running for the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: write      # only used to attach the zips to a release
@@ -23,11 +31,12 @@ permissions:
 jobs:
   kit:
     name: Kit
-    uses: togetherings-org/edugame-kit/.github/workflows/game.yml@v0.3.0
+    uses: togetherings-org/edugame-kit/.github/workflows/game.yml@v0.6.5
     with:
       # The game's own tests (saves, farming, seasons, maps; no Phaser needed), and the map
       # maker's checks: every warp leads somewhere, spawns aren't in walls, maps.js is up to date.
       tests: node tests/run-tests.js && python tools/map_maker.py --check && python tests/test_map_maker.py
+      games-page: true                     # also play it on the Edugame Hub games page
 
   # The map maker (tools/map_maker.py) in a browser: paints, adds an interior, saves, plays it.
   map-maker:
