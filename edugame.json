@@ -15,6 +15,19 @@
   "options": {
     "header": false
   },
+  "pages": {
+    "front": {
+      "buttons": ["how_to_play", "about"],
+      "keys": [{"keys": [
+        {"keys": ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"], "does": "keys.move"},
+        {"keys": ["w", "a", "s", "d"], "does": "keys.move"},
+        {"keys": [" ", "z", "Enter"], "does": "keys.act"},
+        {"keys": ["x", "Escape", "Backspace"], "does": "keys.back"},
+        {"label": "keys.slots_label", "does": "keys.slots"},
+        {"keys": ["q", "e"], "does": "keys.slot_turn"}
+      ]}]
+    }
+  },
   "exclude": [
     "README.md", "ACCESSIBILITY.md",
     "DESIGN.md",
