@@ -7,9 +7,16 @@
     "title": "The game's name on every platform. Keep 'Plenty Heaps' untranslated.",
     "description": "One or two sentences, shown in Kolibri, learning systems and on the web page.",
     "subtitle": "A few words saying what it is, shown under the title on the website.",
-    "_game_words": "The game's own words are still in src/data/strings.js for now; they will move here."
+    "_game_words": "The game's own words are still in src/data/strings.js for now; they will move here.",
+    "keys.move": "How to play on the website's front page: what a key does."
   },
   "title": "Plenty Heaps",
   "description": "Grow crops on heaps, sell your harvest for cowries, and get to know the people of a seaside village. Your farm is saved.",
-  "subtitle": "Farming game"
+  "subtitle": "Farming game",
+  "keys.move": "Move",
+  "keys.act": "Use a tool, talk, harvest, ship, or sleep",
+  "keys.back": "Back out of a menu, or turn a page",
+  "keys.slots_label": "1 to 9, 0",
+  "keys.slots": "Choose a tool slot",
+  "keys.slot_turn": "The tool slot before or after"
 }

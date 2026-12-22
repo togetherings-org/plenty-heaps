@@ -31,7 +31,7 @@ permissions:
 jobs:
   kit:
     name: Kit
-    uses: togetherings-org/edugame-kit/.github/workflows/game.yml@v0.6.7
+    uses: togetherings-org/edugame-kit/.github/workflows/game.yml@v0.7.0
     with:
       # The game's own tests (saves, farming, seasons, maps; no Phaser needed), and the map
       # maker's checks: every warp leads somewhere, spawns aren't in walls, maps.js is up to date.
