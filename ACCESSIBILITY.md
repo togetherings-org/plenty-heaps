@@ -6,8 +6,9 @@ we'd like to fix it.
 
 ## From Edugame Kit
 
-Plenty Heaps turns the kit's header off (`"header": false`) and will have a menu of its own, so the kit's Options
-(themes, text size, language), list of keys, and About panel aren't shown.
+Plenty Heaps turns the kit's header off (`"header": false`), so the farm has the whole screen, and will have a menu
+of its own. The kit's Options (themes, text size, language) aren't shown in the game. Its website's front page has
+the kit's header with How to play (the game's keys) and About.
 
 ## What Plenty Heaps does
 
