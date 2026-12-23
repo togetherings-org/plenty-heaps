@@ -1,4 +1,8 @@
-# Plenty Heaps
+# <img src="icon.svg" alt="" width="32" height="32"> Plenty Heaps
+
+Grow crops on heaps, sell your harvest for cowries, and get to know the people of a seaside village. Your farm is saved.
+
+**[Play it](https://faya.games/plenty-heaps/)** · [Download Plenty Heaps](https://github.com/togetherings-org/plenty-heaps/releases) · [What's next](https://faya.games/plans/#plenty-heaps)
 
 A 16-bit-style farming game set in a coastal West African village, built with **Phaser 3** and
 [Edugame Kit](https://github.com/togetherings-org/edugame-kit). It's a **Saved Game**: each learner's
@@ -104,7 +108,7 @@ To build on your own computer: `edugame build . -o dist`.
 ## How saving works
 
 The kit's save helper (`edugame.js`, added by the build) finds out where the game is running and
-saves there: SCORM `cmi.suspend_data` in Kolibri and learning systems, the Kolibri Games games
+saves there: SCORM `cmi.suspend_data` in Kolibri and learning systems, the Edugame Hub games
 page, or the browser. The game hands it one compact text string (about 100–500 characters; the
 limit is 3,900). **The game never talks to SCORM itself when the helper is there**, or the two
 would overwrite each other. See `src/core/storage.js` and DESIGN.md.
@@ -217,3 +221,7 @@ it in every skin tone or colour (`src/data/appearance.js`, `src/core/charRecolor
 ## Licence
 
 The code is MIT (see `LICENSE`). The art is not: see "Art" above.
+
+---
+
+A resource in [Faya Games](https://faya.games/), a project by [Togetherings](https://github.com/togetherings-org).
