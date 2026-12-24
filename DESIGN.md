@@ -102,7 +102,7 @@ the name mixes Krio and English anyway, and "Plenty Heaps" reads better.
 | Characters | **16×32** (3 frames × 4 directions) | From the Petixel art packs |
 | Maps | Tiled-format `.tmj` files, made with the game's own map maker → one generated script | Easy linking of maps and rooms; still opens in Tiled; no network loading |
 | Kit | **Edugame Kit**, as a **Saved Game** (no scores) | Same zip for Kolibri, SCORM LMSs, RACHEL, Kiwix; GitHub builds it |
-| Saving | Through the kit's helper (`edugame.js`): SCORM `suspend_data`, Kolibri Games, or the browser | The helper picks the platform; the game never touches SCORM itself |
+| Saving | Through the kit's helper (`edugame.js`): SCORM `suspend_data`, Edugame Hub, or the browser | The helper picks the platform; the game never touches SCORM itself |
 | Package | `edugame build`: one zip for every platform | Built and checked by GitHub Actions |
 | Kit header / Options | **Off** (`"header": false`) | Settings will live in an in-game menu (see Open decisions) |
 

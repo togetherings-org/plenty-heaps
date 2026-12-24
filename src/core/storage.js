@@ -12,7 +12,7 @@
  * Which storage is used (FarmSim.Storage.create):
  *   1. Edugame Kit's save helper (edugame.js) - in every build made by
  *      `edugame build` or `edugame preview`. The helper picks the platform
- *      itself: Kolibri Games, SCORM 1.2 (Kolibri Learn, Moodle...), the
+ *      itself: Edugame Hub, SCORM 1.2 (Kolibri Learn, Moodle...), the
  *      Sugarizer Journal, or the browser. It must be the ONLY code that talks
  *      to SCORM, so the game never touches SCORM itself when the helper is there.
  *   2. SCORM 1.2 directly - only when the helper isn't loaded (e.g. the game
