@@ -29,7 +29,7 @@
     }
   },
   "exclude": [
-    "README.md", "ACCESSIBILITY.md",
+    "README.md", "ACCESSIBILITY.md", "CHANGELOG.md", "CLAUDE.md",
     "DESIGN.md",
     "maps-src/*",
     "tools/*",
@@ -38,5 +38,5 @@
     "art-src/*",
     "docs/*"
   ],
-  "catalogue": {"category": "game", "kolibri": {"categories": ["daily_life"], "activities": ["explore"]}, "themes": ["sierra-leone", "money"], "players": "solo", "try_next": ["bobo-na-mi"]}
+  "catalogue": {"category": "game", "kolibri": {"categories": ["daily_life"], "activities": ["explore"]}, "themes": ["sierra-leone", "money"], "players": "solo"}
 }
